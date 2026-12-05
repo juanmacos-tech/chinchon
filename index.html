@@ -306,6 +306,100 @@
       border-color: #ffeb6e;
     }
 
+    #screen-salas {
+      justify-content: flex-start;
+      padding: 18px 14px;
+    }
+
+    .salas-header {
+      width: min(560px, 95vw);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .salas-lista {
+      width: min(560px, 95vw);
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 4px;
+      margin-bottom: 12px;
+    }
+
+    .sala-item {
+      background: rgba(14, 38, 24, 0.94);
+      border: 2px solid rgba(255, 232, 125, 0.35);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .sala-item.llena {
+      opacity: 0.72;
+      border-color: rgba(255, 110, 110, 0.45);
+    }
+
+    .sala-badges {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+
+    .tag-tipo {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.3px;
+    }
+
+    .tag-publica {
+      background: rgba(50, 194, 101, 0.24);
+      border: 1px solid #38c96b;
+      color: #8bf5b0;
+    }
+
+    .tag-privada {
+      background: rgba(59, 140, 224, 0.24);
+      border: 1px solid #63a8f0;
+      color: #a9d0fa;
+    }
+
+    .tag-ocupacion {
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--gold);
+    }
+
+    .sala-jugadores-lista {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 12px 0 16px 0;
+    }
+
+    .sala-jugador-row {
+      background: rgba(10, 27, 17, 0.85);
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 14px;
+    }
+
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -682,8 +776,23 @@
   <div id="screen-modos" class="screen">
     <h2 class="sub-title">MODOS DE JUEGO</h2>
     <button class="btn btn-mode btn-green" onclick="sonarClick(); irA('screen-bots')">BOTS</button>
-    <button class="btn btn-mode btn-blue" onclick="sonarClick(); abrirModal('modal-multi')">MULTIPLAYER</button>
+    <button class="btn btn-mode btn-blue" onclick="sonarClick(); abrirLobbySalas()">MULTIPLAYER</button>
     <button class="btn btn-small btn-dark" style="width:170px;flex:none;margin-top:10px" onclick="sonarClick(); irA('screen-menu')">VOLVER</button>
+  </div>
+
+  <div id="screen-salas" class="screen">
+    <div class="salas-header">
+      <div>
+        <h2 class="sub-title" style="margin:0;font-size:clamp(22px,6vw,30px);text-align:left">SALAS</h2>
+        <div id="estado-firebase-salas" style="font-size:11px;font-weight:800;color:#98e8b5">Conectando a Firebase...</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-small btn-green" style="flex:none;padding:0 12px;height:38px;font-size:12px" onclick="sonarClick(); abrirModalCrearSala()">+ CREAR SALA</button>
+        <button class="btn btn-small btn-dark" style="flex:none;padding:0 12px;height:38px;font-size:12px" onclick="sonarClick(); irA('screen-modos')">VOLVER</button>
+      </div>
+    </div>
+
+    <div id="salas-lista" class="salas-lista"></div>
   </div>
 
   <div id="screen-bots" class="screen">
@@ -719,7 +828,7 @@
   <div id="screen-mesa" class="screen">
     <div class="mesa-top">
       <div id="rivales-bar" class="rivales-bar"></div>
-      <button class="btn btn-salir-mesa" onclick="sonarClick(); irA('screen-bots')">← VOLVER</button>
+      <button class="btn btn-salir-mesa" onclick="sonarClick(); salirDeMesa()">← VOLVER</button>
     </div>
 
     <div id="estado-turno" class="estado-turno">Tu turno: ROBÁ del mazo o del pozo</div>
@@ -732,6 +841,68 @@
         <span id="yo-nombre-mesa">Jugador</span>
       </div>
       <button id="btn-cortar" class="btn btn-cortar" onclick="sonarClick(); toggleCortar()">CORTAR</button>
+    </div>
+  </div>
+
+  <!-- Modal crear sala pública o privada -->
+  <div id="modal-crear-sala" class="modal-backdrop" onclick="cerrarModal(event, 'modal-crear-sala')">
+    <div class="modal-box">
+      <h2>CREAR SALA</h2>
+      <label class="ajuste-label">TIPO DE SALA</label>
+      <div class="cap-row" style="width:100%;margin:4px 0 12px 0">
+        <button type="button" id="btn-tipo-publica" class="btn cap-btn active" onclick="sonarClick(); elegirTipoSala('PUBLICA')">PÚBLICA</button>
+        <button type="button" id="btn-tipo-privada" class="btn cap-btn" onclick="sonarClick(); elegirTipoSala('PRIVADA')">PRIVADA</button>
+      </div>
+
+      <label class="ajuste-label">CAPACIDAD DE JUGADORES</label>
+      <div class="cap-row" style="width:100%;margin:4px 0 14px 0">
+        <button type="button" class="btn cap-btn crear-cap-btn" data-ccap="2" onclick="sonarClick(); elegirCapCrearSala(2)">2 JUG</button>
+        <button type="button" class="btn cap-btn crear-cap-btn active" data-ccap="3" onclick="sonarClick(); elegirCapCrearSala(3)">3 JUG</button>
+        <button type="button" class="btn cap-btn crear-cap-btn" data-ccap="4" onclick="sonarClick(); elegirCapCrearSala(4)">4 JUG</button>
+      </div>
+
+      <p style="text-align:center;font-size:12px;opacity:0.85">Si elegís privada, el código de 3 dígitos se genera al azar automáticamente.</p>
+
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:12px">
+        <button type="button" class="btn btn-small btn-green" style="height:42px;font-size:13px" onclick="sonarClick(); crearSalaNueva()">CREAR</button>
+        <button type="button" class="btn btn-small btn-red" style="height:42px;font-size:13px" onclick="sonarClick(); cerrarModalId('modal-crear-sala')">CANCELAR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal código de 3 dígitos para sala privada -->
+  <div id="modal-codigo-sala" class="modal-backdrop" onclick="cerrarModal(event, 'modal-codigo-sala')">
+    <div class="modal-box">
+      <h2>SALA PRIVADA</h2>
+      <p id="codigo-sala-desc" style="text-align:center;font-size:13px;opacity:0.92">Ingresá el código de 3 dígitos para entrar.</p>
+      <input
+        id="input-codigo-sala"
+        class="user-input"
+        type="text"
+        inputmode="numeric"
+        maxlength="3"
+        placeholder="Ej: 482"
+        onkeydown="if(event.key==='Enter'){sonarClick(); validarCodigoPrivada();}"
+      />
+      <div id="codigo-sala-error" style="color:#ff8484;font-size:12px;font-weight:800;min-height:16px;margin-bottom:8px"></div>
+      <div style="display:flex;gap:10px;justify-content:center">
+        <button type="button" class="btn btn-small btn-green" style="height:42px;font-size:13px" onclick="sonarClick(); validarCodigoPrivada()">ENTRAR</button>
+        <button type="button" class="btn btn-small btn-red" style="height:42px;font-size:13px" onclick="sonarClick(); cerrarModalId('modal-codigo-sala')">CANCELAR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal lista de jugadores dentro de la sala -->
+  <div id="modal-detalle-sala" class="modal-backdrop">
+    <div class="modal-box">
+      <h2 id="detalle-sala-titulo">SALA</h2>
+      <div id="detalle-sala-meta" style="font-size:13px;font-weight:800;color:var(--gold);margin-bottom:8px"></div>
+      <div id="detalle-sala-jugadores" class="sala-jugadores-lista"></div>
+      <div id="detalle-sala-espera" style="font-size:12px;opacity:0.86;margin-bottom:10px"></div>
+      <div style="display:flex;gap:10px;justify-content:center">
+        <button id="btn-empezar-sala" type="button" class="btn btn-small btn-green" style="height:42px;font-size:13px" onclick="sonarClick(); empezarPartidaDesdeSala()">EMPEZAR PARTIDA</button>
+        <button type="button" class="btn btn-small btn-red" style="height:42px;font-size:13px" onclick="sonarClick(); salirDeSalaLobby()">SALIR</button>
+      </div>
     </div>
   </div>
 
@@ -770,7 +941,7 @@
         <li>En cada turno robás 1 carta del <b>MAZO</b> o del <b>POZO</b> y descartás 1 carta.</li>
         <li>Armá <b>piernas</b> (3 o 4 cartas del mismo número) o <b>escaleras</b> del mismo palo (3 o más correlativas).</li>
         <li>El <b>comodín</b> reemplaza cualquier carta para cerrar un juego.</li>
-        <li>Podés <b>CORTAR</b> cuando al tirar una carta te queden <b>5 puntos o menos</b> sueltos.</li>
+        <li>Solo podés <b>CORTAR</b> si tenés <b>6 cartas ligadas en juego</b> y la única carta que te queda afuera vale <b>menos de 5</b> (4 o menos), o las 7 ligadas (<b>Chin Chón</b>).</li>
       </ul>
       <button class="btn btn-small btn-red" style="width:150px;margin-top:10px" onclick="sonarClick(); cerrarModalId('modal-reglas')">CERRAR</button>
     </div>
@@ -822,16 +993,7 @@
     <div class="modal-box">
       <h2>TU PROGRESO</h2>
       <p id="top-detalle" style="text-align:center;font-weight:700"></p>
-      <p style="text-align:center;font-size:12px;opacity:0.8">En el próximo paso conectamos Firebase para ver el ranking global con amigos.</p>
       <button class="btn btn-small btn-red" style="width:150px;margin-top:10px" onclick="sonarClick(); cerrarModalId('modal-top')">CERRAR</button>
-    </div>
-  </div>
-
-  <div id="modal-multi" class="modal-backdrop" onclick="cerrarModal(event, 'modal-multi')">
-    <div class="modal-box">
-      <h2>MULTIPLAYER ONLINE</h2>
-      <p>La interfaz ya está lista. Apenas pruebes esta versión con tus cartas reales, le conectamos <b>Firebase</b> para crear salas por código con tus amigos.</p>
-      <button class="btn btn-small btn-red" style="width:150px;margin-top:10px" onclick="sonarClick(); cerrarModalId('modal-multi')">ENTENDIDO</button>
     </div>
   </div>
 
@@ -841,13 +1003,46 @@
       <div id="fin-ganador" style="font-size:22px;font-weight:900;color:#73f09b;margin-bottom:10px">¡Ganaste vos!</div>
       <p id="fin-puntos" style="text-align:center;font-weight:700"></p>
       <div style="display:flex;gap:10px;justify-content:center;margin-top:16px">
-        <button class="btn btn-small btn-green" style="height:46px" onclick="sonarClick(); cerrarModalId('modal-fin'); iniciarPartidaBot()">JUGAR DE NUEVO</button>
-        <button class="btn btn-small btn-dark" style="height:46px" onclick="sonarClick(); cerrarModalId('modal-fin'); irA('screen-menu')">MENÚ</button>
+        <button class="btn btn-small btn-green" style="height:46px" onclick="sonarClick(); cerrarModalId('modal-fin'); reiniciarPartidaActual()">JUGAR DE NUEVO</button>
+        <button class="btn btn-small btn-dark" style="height:46px" onclick="sonarClick(); cerrarModalId('modal-fin'); salirDeMesa()">MENÚ / SALAS</button>
       </div>
     </div>
   </div>
 
+  <!-- Firebase SDK (compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
   <script>
+    // Configuración de Firebase Realtime Database
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyB3w5RS1lqF93DM6Yy5Rcjwx7O5IP74Ops",
+      authDomain: "chin-chon.firebaseapp.com",
+      databaseURL: "https://chin-chon-default-rtdb.firebaseio.com",
+      projectId: "chin-chon",
+      storageBucket: "chin-chon.firebasestorage.app",
+      messagingSenderId: "847654187507",
+      appId: "1:847654187507:web:2fdc4b855ffac367b8e286",
+      measurementId: "G-4SRXXKYMKC"
+    };
+
+    let db = null;
+    try {
+      if (!firebase.apps.length) {
+        firebase.initializeApp(FIREBASE_CONFIG);
+      }
+      db = firebase.database();
+    } catch (err) {
+      console.error('Error iniciando Firebase:', err);
+    }
+
+    // Identificador único de esta sesión de jugador en Firebase
+    let miPlayerId = sessionStorage.getItem('chinchon_pid');
+    if (!miPlayerId) {
+      miPlayerId = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+      sessionStorage.setItem('chinchon_pid', miPlayerId);
+    }
+
     // Perfil guardado (nombre + foto) y estado de primera vez
     let perfil = JSON.parse(localStorage.getItem('chinchon_perfil') || 'null');
     if (!perfil || typeof perfil !== 'object') {
@@ -874,7 +1069,7 @@
       reader.onload = function (ev) {
         const img = new Image();
         img.onload = function () {
-          const maxSize = 180;
+          const maxSize = 140;
           let w = img.width;
           let h = img.height;
           if (w > h && w > maxSize) {
@@ -889,7 +1084,7 @@
           canvas.height = h;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, w, h);
-          callback(canvas.toDataURL('image/jpeg', 0.82));
+          callback(canvas.toDataURL('image/jpeg', 0.78));
         };
         img.src = ev.target.result;
       };
@@ -960,7 +1155,15 @@
       perfil.configurado = true;
       localStorage.setItem('chinchon_perfil', JSON.stringify(perfil));
       actualizarBadgeJugador();
-      if (partida && partida.asientos && partida.asientos[0]) {
+
+      if (db && salaActualId) {
+        db.ref(`salas/${salaActualId}/jugadores/${miPlayerId}`).update({
+          nombreBase: perfil.nombre,
+          foto: perfil.foto || ''
+        }).catch(() => {});
+      }
+
+      if (partida && !partida.online && partida.asientos && partida.asientos[0]) {
         partida.asientos[0].nombreBase = perfil.nombre;
         partida.asientos[0].foto = perfil.foto;
         recalcularNombresPartida();
@@ -1007,6 +1210,506 @@
       });
     }
 
+    // =========================================================================
+    // MULTIPLAYER EN TIEMPO REAL CON FIREBASE REALTIME DATABASE
+    // =========================================================================
+    let salasMap = {};
+    let tipoSalaCrear = 'PUBLICA';
+    let capSalaCrear = 3;
+    let salaPendienteCodigoId = null;
+    let salaActualId = null;
+    let escuchandoSalas = false;
+
+    function generarCodigoTresDigitos() {
+      return String(Math.floor(100 + Math.random() * 900));
+    }
+
+    function obtenerListaJugadoresSala(sala) {
+      if (!sala || !sala.jugadores) return [];
+      return Object.entries(sala.jugadores)
+        .map(([pid, info]) => ({ pid, ...(info || {}) }))
+        .sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+    }
+
+    function suscribirSalasFirebase() {
+      if (!db || escuchandoSalas) return;
+      escuchandoSalas = true;
+      const estadoEl = document.getElementById('estado-firebase-salas');
+
+      db.ref('.info/connected').on('value', snap => {
+        if (estadoEl) {
+          estadoEl.textContent = snap.val() ? '● En vivo con Firebase' : 'Reconectando...';
+          estadoEl.style.color = snap.val() ? '#8bf5b0' : '#ffe87d';
+        }
+      });
+
+      db.ref('salas').on('value', snap => {
+        salasMap = snap.val() || {};
+        renderLobbySalas();
+
+        if (salaActualId) {
+          const sala = salasMap[salaActualId];
+          if (!sala) {
+            salaActualId = null;
+            cerrarModalId('modal-detalle-sala');
+            if (document.getElementById('screen-mesa').classList.contains('active')) {
+              partida = null;
+              irA('screen-salas');
+            }
+            return;
+          }
+
+          if (sala.estado === 'JUGANDO' && sala.partida) {
+            cerrarModalId('modal-detalle-sala');
+            sincronizarPartidaOnline(salaActualId, sala);
+          } else if (document.getElementById('modal-detalle-sala').classList.contains('active')) {
+            renderDetalleSala(salaActualId);
+          }
+        }
+      }, err => {
+        if (estadoEl) {
+          estadoEl.textContent = 'Error de permisos en Firebase';
+          estadoEl.style.color = '#ff8484';
+        }
+        console.error(err);
+      });
+    }
+
+    function abrirLobbySalas() {
+      if (!perfil.configurado) {
+        tocarPlay();
+        return;
+      }
+      suscribirSalasFirebase();
+      renderLobbySalas();
+      irA('screen-salas');
+    }
+
+    function renderLobbySalas() {
+      const cont = document.getElementById('salas-lista');
+      if (!cont) return;
+      cont.innerHTML = '';
+
+      const lista = Object.entries(salasMap)
+        .map(([id, data]) => ({ id, ...(data || {}) }))
+        .sort((a, b) => (b.creadaEn || 0) - (a.creadaEn || 0));
+
+      if (lista.length === 0) {
+        const vacio = document.createElement('div');
+        vacio.style.textAlign = 'center';
+        vacio.style.padding = '28px 14px';
+        vacio.style.opacity = '0.85';
+        vacio.style.fontWeight = '800';
+        vacio.textContent = 'No hay salas creadas todavía. ¡Tocá "+ CREAR SALA" para abrir una!';
+        cont.appendChild(vacio);
+        return;
+      }
+
+      lista.forEach(s => {
+        const jugs = obtenerListaJugadoresSala(s);
+        const ocupados = jugs.length;
+        const cap = Number(s.capacidad) || 2;
+        const enCurso = s.estado === 'JUGANDO';
+        const llena = ocupados >= cap || enCurso;
+
+        const item = document.createElement('div');
+        item.className = 'sala-item' + (llena ? ' llena' : '');
+
+        const info = document.createElement('div');
+        const badges = document.createElement('div');
+        badges.className = 'sala-badges';
+
+        const tagTipo = document.createElement('span');
+        tagTipo.className = 'tag-tipo ' + (s.tipo === 'PUBLICA' ? 'tag-publica' : 'tag-privada');
+        tagTipo.textContent = s.tipo === 'PUBLICA' ? 'PÚBLICA' : 'PRIVADA';
+        badges.appendChild(tagTipo);
+
+        const tagOcup = document.createElement('span');
+        tagOcup.className = 'tag-ocupacion';
+        tagOcup.textContent = `${ocupados} de ${cap}${enCurso ? ' · EN PARTIDA' : (llena ? ' · LLENA' : ' · DISPONIBLE')}`;
+        badges.appendChild(tagOcup);
+
+        const titulo = document.createElement('div');
+        titulo.style.fontWeight = '900';
+        titulo.style.fontSize = '15px';
+        titulo.textContent = s.nombre || 'Sala';
+
+        const nombresMostrados = resolverNombresEnSala(jugs.map(j => j.nombreBase));
+        const sub = document.createElement('div');
+        sub.style.fontSize = '12px';
+        sub.style.opacity = '0.85';
+        sub.textContent = ocupados > 0
+          ? `Adentro: ${nombresMostrados.join(', ')}`
+          : 'Sin jugadores todavía';
+
+        info.appendChild(badges);
+        info.appendChild(titulo);
+        info.appendChild(sub);
+
+        const btnEntrar = document.createElement('button');
+        btnEntrar.className = 'btn btn-small ' + (llena ? 'btn-muted' : (s.tipo === 'PUBLICA' ? 'btn-green' : 'btn-blue'));
+        btnEntrar.style.flex = 'none';
+        btnEntrar.style.padding = '0 14px';
+        btnEntrar.style.height = '40px';
+        btnEntrar.style.fontSize = '12px';
+        btnEntrar.disabled = llena;
+        btnEntrar.textContent = enCurso ? 'JUGANDO' : (llena ? 'LLENA' : (s.tipo === 'PUBLICA' ? 'ENTRAR' : 'CÓDIGO'));
+        btnEntrar.onclick = () => {
+          sonarClick();
+          intentarEntrarSala(s.id);
+        };
+
+        item.appendChild(info);
+        item.appendChild(btnEntrar);
+        cont.appendChild(item);
+      });
+    }
+
+    function abrirModalCrearSala() {
+      tipoSalaCrear = 'PUBLICA';
+      capSalaCrear = 3;
+      actualizarBotonesCrearSala();
+      abrirModal('modal-crear-sala');
+    }
+
+    function elegirTipoSala(tipo) {
+      tipoSalaCrear = tipo;
+      actualizarBotonesCrearSala();
+    }
+
+    function elegirCapCrearSala(cap) {
+      capSalaCrear = cap;
+      actualizarBotonesCrearSala();
+    }
+
+    function actualizarBotonesCrearSala() {
+      const bPub = document.getElementById('btn-tipo-publica');
+      const bPriv = document.getElementById('btn-tipo-privada');
+      if (bPub) bPub.classList.toggle('active', tipoSalaCrear === 'PUBLICA');
+      if (bPriv) bPriv.classList.toggle('active', tipoSalaCrear === 'PRIVADA');
+      document.querySelectorAll('.crear-cap-btn').forEach(b => {
+        b.classList.toggle('active', Number(b.dataset.ccap) === capSalaCrear);
+      });
+    }
+
+    function crearSalaNueva() {
+      if (!db) return;
+      const nuevaRef = db.ref('salas').push();
+      const salaId = nuevaRef.key;
+      const codigo = tipoSalaCrear === 'PRIVADA' ? generarCodigoTresDigitos() : null;
+      const creadorNombre = perfil.nombre || 'Jugador';
+
+      const payload = {
+        nombre: tipoSalaCrear === 'PRIVADA' ? `Sala Privada de ${creadorNombre}` : `Sala de ${creadorNombre}`,
+        tipo: tipoSalaCrear,
+        codigo: codigo || '',
+        capacidad: capSalaCrear,
+        hostId: miPlayerId,
+        estado: 'ESPERANDO',
+        creadaEn: Date.now(),
+        jugadores: {
+          [miPlayerId]: {
+            nombreBase: creadorNombre,
+            foto: perfil.foto || '',
+            joinedAt: Date.now()
+          }
+        }
+      };
+
+      nuevaRef.set(payload).then(() => {
+        salaActualId = salaId;
+        db.ref(`salas/${salaId}/jugadores/${miPlayerId}`).onDisconnect().remove();
+        cerrarModalId('modal-crear-sala');
+        renderDetalleSala(salaId);
+        abrirModal('modal-detalle-sala');
+      }).catch(err => console.error('Error creando sala:', err));
+    }
+
+    function intentarEntrarSala(salaId) {
+      const s = salasMap[salaId];
+      if (!s) return;
+      const jugs = obtenerListaJugadoresSala(s);
+      if (jugs.length >= (Number(s.capacidad) || 2) || s.estado === 'JUGANDO') return;
+
+      if (s.tipo === 'PRIVADA') {
+        salaPendienteCodigoId = salaId;
+        const inp = document.getElementById('input-codigo-sala');
+        const err = document.getElementById('codigo-sala-error');
+        if (inp) inp.value = '';
+        if (err) err.textContent = '';
+        abrirModal('modal-codigo-sala');
+        setTimeout(() => { if (inp) inp.focus(); }, 60);
+      } else {
+        unirseASalaConfirmada(salaId);
+      }
+    }
+
+    function validarCodigoPrivada() {
+      const s = salasMap[salaPendienteCodigoId];
+      const inp = document.getElementById('input-codigo-sala');
+      const err = document.getElementById('codigo-sala-error');
+      const codigoIngresado = (inp ? inp.value : '').trim();
+
+      if (!s) {
+        cerrarModalId('modal-codigo-sala');
+        return;
+      }
+      if (codigoIngresado !== String(s.codigo || '')) {
+        if (err) err.textContent = 'Código incorrecto. Ingresá los 3 dígitos de la sala.';
+        return;
+      }
+
+      const idDestino = salaPendienteCodigoId;
+      salaPendienteCodigoId = null;
+      cerrarModalId('modal-codigo-sala');
+      unirseASalaConfirmada(idDestino);
+    }
+
+    function unirseASalaConfirmada(salaId) {
+      if (!db) return;
+      const s = salasMap[salaId];
+      if (!s) return;
+      const jugs = obtenerListaJugadoresSala(s);
+      if (jugs.length >= (Number(s.capacidad) || 2)) return;
+
+      const jugadorRef = db.ref(`salas/${salaId}/jugadores/${miPlayerId}`);
+      jugadorRef.set({
+        nombreBase: perfil.nombre || 'Jugador',
+        foto: perfil.foto || '',
+        joinedAt: Date.now()
+      }).then(() => {
+        salaActualId = salaId;
+        jugadorRef.onDisconnect().remove();
+        renderDetalleSala(salaId);
+        abrirModal('modal-detalle-sala');
+      }).catch(err => console.error('Error entrando a sala:', err));
+    }
+
+    function renderDetalleSala(salaId) {
+      const s = salasMap[salaId];
+      if (!s) return;
+
+      const tit = document.getElementById('detalle-sala-titulo');
+      const meta = document.getElementById('detalle-sala-meta');
+      const listaEl = document.getElementById('detalle-sala-jugadores');
+      const esperaEl = document.getElementById('detalle-sala-espera');
+      const btnEmpezar = document.getElementById('btn-empezar-sala');
+
+      const jugs = obtenerListaJugadoresSala(s);
+      const cap = Number(s.capacidad) || 2;
+      const soyHost = s.hostId === miPlayerId;
+
+      if (tit) tit.textContent = s.nombre || 'SALA';
+      const tipoTxt = s.tipo === 'PUBLICA'
+        ? 'SALA PÚBLICA'
+        : `SALA PRIVADA · CÓDIGO: ${s.codigo}`;
+      if (meta) meta.textContent = `${tipoTxt} · ${jugs.length} de ${cap}`;
+
+      const nombresResueltos = resolverNombresEnSala(jugs.map(j => j.nombreBase));
+      if (listaEl) {
+        listaEl.innerHTML = '';
+        jugs.forEach((j, idx) => {
+          const row = document.createElement('div');
+          row.className = 'sala-jugador-row';
+
+          const av = document.createElement('span');
+          av.className = 'rival-mini-avatar';
+          if (j.foto) {
+            const img = document.createElement('img');
+            img.src = j.foto;
+            img.alt = nombresResueltos[idx];
+            av.appendChild(img);
+          } else {
+            av.textContent = '🟢';
+          }
+
+          const nom = document.createElement('span');
+          nom.textContent = nombresResueltos[idx] + (j.pid === miPlayerId ? ' (Vos)' : '');
+
+          row.appendChild(av);
+          row.appendChild(nom);
+          listaEl.appendChild(row);
+        });
+      }
+
+      if (btnEmpezar) {
+        btnEmpezar.style.display = soyHost ? 'inline-block' : 'none';
+      }
+      if (esperaEl) {
+        if (soyHost) {
+          esperaEl.textContent = jugs.length < cap
+            ? `Podés esperar más jugadores o empezar ahora (se completa con bots).`
+            : `¡Sala llena (${cap}/${cap})! Ya podés empezar.`;
+        } else {
+          esperaEl.textContent = 'Esperando a que el creador de la sala inicie la partida...';
+        }
+      }
+    }
+
+    function salirDeSalaLobby() {
+      if (db && salaActualId) {
+        const s = salasMap[salaActualId];
+        const jugs = obtenerListaJugadoresSala(s);
+        if (jugs.length <= 1) {
+          db.ref(`salas/${salaActualId}`).remove().catch(() => {});
+        } else {
+          db.ref(`salas/${salaActualId}/jugadores/${miPlayerId}`).remove().catch(() => {});
+        }
+      }
+      salaActualId = null;
+      cerrarModalId('modal-detalle-sala');
+      renderLobbySalas();
+    }
+
+    function empezarPartidaDesdeSala() {
+      if (!db || !salaActualId) return;
+      const s = salasMap[salaActualId];
+      if (!s) return;
+
+      const jugs = obtenerListaJugadoresSala(s);
+      const cap = Number(s.capacidad) || 2;
+      const mazo = crearMazo();
+
+      const asientos = jugs.map(j => ({
+        pid: j.pid,
+        nombreBase: j.nombreBase || 'Jugador',
+        nombre: j.nombreBase || 'Jugador',
+        esBot: false,
+        dif: 'NOOB',
+        foto: j.foto || '',
+        mano: []
+      }));
+
+      while (asientos.length < cap) {
+        asientos.push({
+          pid: 'bot_' + asientos.length,
+          nombreBase: 'BOT PRO',
+          nombre: 'BOT PRO',
+          esBot: true,
+          dif: 'PRO',
+          foto: '',
+          mano: []
+        });
+      }
+
+      const resueltos = resolverNombresEnSala(asientos.map(a => a.nombreBase));
+      asientos.forEach((a, i) => {
+        a.nombre = resueltos[i];
+        for (let k = 0; k < 7; k++) a.mano.push(mazo.pop());
+      });
+
+      const partidaData = {
+        mazo,
+        pozo: [mazo.pop()],
+        asientos,
+        turno: 0,
+        fase: 'ROBAR',
+        terminada: false,
+        finInfo: null
+      };
+
+      db.ref(`salas/${salaActualId}`).update({
+        estado: 'JUGANDO',
+        partida: partidaData
+      }).catch(err => console.error('Error iniciando partida online:', err));
+    }
+
+    function sincronizarPartidaOnline(salaId, sala) {
+      const p = sala.partida;
+      if (!p || !p.asientos) return;
+
+      const asientosNorm = p.asientos.map(a => ({
+        ...a,
+        mano: Array.isArray(a.mano) ? a.mano : (a.mano ? Object.values(a.mano) : [])
+      }));
+      const mazoNorm = Array.isArray(p.mazo) ? p.mazo : (p.mazo ? Object.values(p.mazo) : []);
+      const pozoNorm = Array.isArray(p.pozo) ? p.pozo : (p.pozo ? Object.values(p.pozo) : []);
+
+      let miSeatIdx = asientosNorm.findIndex(a => a.pid === miPlayerId);
+      if (miSeatIdx < 0) miSeatIdx = 0;
+
+      const estabaEnMesa = document.getElementById('screen-mesa').classList.contains('active');
+      partida = {
+        online: true,
+        salaId,
+        hostId: sala.hostId,
+        miSeatIdx,
+        mazo: mazoNorm,
+        pozo: pozoNorm,
+        asientos: asientosNorm,
+        turno: Number(p.turno) || 0,
+        fase: p.fase || 'ROBAR',
+        terminada: Boolean(p.terminada),
+        finInfo: p.finInfo || null
+      };
+
+      if (!estabaEnMesa) {
+        modoCortar = false;
+        sonarCarta();
+        irA('screen-mesa');
+      }
+      renderMesa();
+
+      if (partida.terminada && partida.finInfo && !document.getElementById('modal-fin').classList.contains('active')) {
+        mostrarModalFinOnline(partida.finInfo);
+      }
+
+      // Si es turno de un bot en sala online, el host lo ejecuta y publica en Firebase
+      if (!partida.terminada && partida.hostId === miPlayerId && partida.asientos[partida.turno]?.esBot) {
+        setTimeout(() => {
+          if (partida && partida.online && !partida.terminada && partida.asientos[partida.turno]?.esBot) {
+            ejecutarTurnoBot();
+          }
+        }, 750);
+      }
+    }
+
+    function publicarEstadoPartidaOnline() {
+      if (!db || !partida || !partida.online || !partida.salaId) return;
+      db.ref(`salas/${partida.salaId}/partida`).set({
+        mazo: partida.mazo,
+        pozo: partida.pozo,
+        asientos: partida.asientos,
+        turno: partida.turno,
+        fase: partida.fase,
+        terminada: partida.terminada,
+        finInfo: partida.finInfo || null
+      }).catch(err => console.error('Error sincronizando jugada:', err));
+    }
+
+    function salirDeMesa() {
+      if (partida && partida.online && db && salaActualId) {
+        const s = salasMap[salaActualId];
+        const jugs = obtenerListaJugadoresSala(s);
+        if (jugs.length <= 1) {
+          db.ref(`salas/${salaActualId}`).remove().catch(() => {});
+        } else {
+          db.ref(`salas/${salaActualId}/jugadores/${miPlayerId}`).remove().catch(() => {});
+        }
+        salaActualId = null;
+        partida = null;
+        irA('screen-salas');
+        return;
+      }
+      partida = null;
+      irA('screen-bots');
+    }
+
+    function reiniciarPartidaActual() {
+      if (partida && partida.online) {
+        if (partida.hostId === miPlayerId) {
+          empezarPartidaDesdeSala();
+        } else {
+          salirDeMesa();
+        }
+        return;
+      }
+      iniciarPartidaBot();
+    }
+
+    // =========================================================================
+    // IMÁGENES, AVATARES Y DECORACIÓN
+    // =========================================================================
     const NUM_A_PALABRA = {
       1: 'uno', 2: 'dos', 3: 'tres', 4: 'cuatro', 5: 'cinco', 6: 'seis',
       7: 'siete', 8: 'ocho', 9: 'nueve', 10: 'diez', 11: 'once', 12: 'doce'
@@ -1094,9 +1797,22 @@
     }
     montarAvataresBots();
 
-    function crearMiniAvatarBot(dif) {
+    function crearMiniAvatarRival(rival) {
       const span = document.createElement('span');
       span.className = 'rival-mini-avatar';
+      if (rival && !rival.esBot) {
+        if (rival.foto) {
+          const img = document.createElement('img');
+          img.src = rival.foto;
+          img.alt = rival.nombre || 'Jugador';
+          span.appendChild(img);
+        } else {
+          span.textContent = '🟢';
+        }
+        return span;
+      }
+
+      const dif = (rival && rival.dif) || 'NOOB';
       const img = document.createElement('img');
       img.alt = dif === 'NOOB' ? 'Bot Noob' : 'Bot Pro';
       span.appendChild(img);
@@ -1161,6 +1877,9 @@
     }
     montarDecoracionMenu();
 
+    // =========================================================================
+    // AUDIO Y PROGRESO
+    // =========================================================================
     const XP_POR_NIVEL = 300;
     let progreso = JSON.parse(localStorage.getItem('chinchon_prog') || '{"nivel":1,"xp":0,"wins":0}');
     let sfxActivo = true;
@@ -1446,6 +2165,9 @@
       document.querySelectorAll('.cap-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.cap) === cap));
     }
 
+    // =========================================================================
+    // MOTOR DE CHIN CHÓN Y REGLA ESTRICTA DE CORTE
+    // =========================================================================
     const PALOS = ['Oro', 'Copa', 'Espada', 'Basto'];
 
     function crearMazo() {
@@ -1531,21 +2253,34 @@
       return combos;
     }
 
+    // Evalúa las combinaciones posibles: calcula los puntos mínimos sueltos Y verifica si
+    // existe una combinación válida para cortar (7 ligadas = Chin Chón, o 6 ligadas + 1 suelta < 5).
     function evaluarMano(mano) {
       const n = mano.length;
       const combos = generarCombos(mano);
       let mejorPts = Infinity;
       let mejorUsadas = 0;
+      let puedeCortarMano = false;
 
       function buscar(pos, maskUsada, usadas) {
         let sueltos = 0;
         for (let i = 0; i < n; i++) {
           if ((maskUsada & (1 << i)) === 0) sueltos += valorSuelta(mano[i]);
         }
+
         if (sueltos < mejorPts || (sueltos === mejorPts && usadas > mejorUsadas)) {
           mejorPts = sueltos;
           mejorUsadas = usadas;
         }
+
+        if (n === 7) {
+          if (usadas === 7 && sueltos === 0) {
+            puedeCortarMano = true;
+          } else if (usadas === 6 && sueltos < 5) {
+            puedeCortarMano = true;
+          }
+        }
+
         for (let i = pos; i < combos.length; i++) {
           if ((maskUsada & combos[i].mask) === 0) {
             buscar(i + 1, maskUsada | combos[i].mask, usadas + combos[i].len);
@@ -1554,7 +2289,7 @@
       }
       buscar(0, 0, 0);
       const esChinChon = (n === 7 && mejorUsadas === 7 && mejorPts === 0);
-      return { puntos: mejorPts, chinChon: esChinChon };
+      return { puntos: mejorPts, usadas: mejorUsadas, chinChon: esChinChon, puedeCortar: puedeCortarMano };
     }
 
     let partida = null;
@@ -1573,6 +2308,7 @@
       const mazo = crearMazo();
       const nombreJugadorBase = perfil.nombre || 'Jugador';
       const asientos = [{
+        pid: miPlayerId,
         nombreBase: nombreJugadorBase,
         nombre: nombreJugadorBase,
         esBot: false,
@@ -1581,13 +2317,16 @@
       }];
       for (let i = 1; i < capacidadMesa; i++) {
         const baseBot = `BOT ${botDif}`;
-        asientos.push({ nombreBase: baseBot, nombre: baseBot, esBot: true, dif: botDif, mano: [] });
+        asientos.push({ pid: 'bot_' + i, nombreBase: baseBot, nombre: baseBot, esBot: true, dif: botDif, mano: [] });
       }
 
       asientos.forEach(a => {
         for (let k = 0; k < 7; k++) a.mano.push(mazo.pop());
       });
       partida = {
+        online: false,
+        salaId: null,
+        miSeatIdx: 0,
         mazo,
         pozo: [mazo.pop()],
         asientos,
@@ -1616,12 +2355,14 @@
       return partida.mazo.pop();
     }
 
+    // Devuelve los índices de las cartas de la mano de 8 que al descartarlas dejan
+    // 6 cartas ligadas en juego y la restante < 5 puntos (o 7 ligadas para Chin Chón).
     function indicesCorteValidos(mano) {
       const validos = new Set();
       if (mano.length !== 8) return validos;
       for (let i = 0; i < 8; i++) {
         const sub = mano.filter((_, idx) => idx !== i);
-        if (evaluarMano(sub).puntos <= 5) validos.add(i);
+        if (evaluarMano(sub).puedeCortar) validos.add(i);
       }
       return validos;
     }
@@ -1670,17 +2411,19 @@
 
     function renderMesa() {
       if (!partida) return;
-      const yo = partida.asientos[0];
-      const esMiTurno = (partida.turno === 0 && !partida.terminada);
+      const miIdx = partida.miSeatIdx || 0;
+      const yo = partida.asientos[miIdx];
+      const esMiTurno = (partida.turno === miIdx && !partida.terminada);
 
       actualizarBadgeJugador(yo.nombre);
 
       const rivBar = document.getElementById('rivales-bar');
       rivBar.innerHTML = '';
-      partida.asientos.slice(1).forEach((r, idx) => {
+      partida.asientos.forEach((r, idx) => {
+        if (idx === miIdx) return;
         const pill = document.createElement('div');
-        pill.className = 'rival-pill' + (partida.turno === idx + 1 && !partida.terminada ? ' turno' : '');
-        pill.appendChild(crearMiniAvatarBot(r.dif));
+        pill.className = 'rival-pill' + (partida.turno === idx && !partida.terminada ? ' turno' : '');
+        pill.appendChild(crearMiniAvatarRival(r));
         const txt = document.createElement('span');
         txt.textContent = `${r.nombre} (${r.mano.length})`;
         pill.appendChild(txt);
@@ -1721,6 +2464,7 @@
             sonarCarta();
             yo.mano.push(c);
             partida.fase = 'TIRAR';
+            if (partida.online) publicarEstadoPartidaOnline();
             renderMesa();
           }
         } : null
@@ -1732,6 +2476,7 @@
           sonarCarta();
           yo.mano.push(partida.pozo.pop());
           partida.fase = 'TIRAR';
+          if (partida.online) publicarEstadoPartidaOnline();
           renderMesa();
         } : null
       }));
@@ -1749,7 +2494,7 @@
             const tirada = yo.mano.splice(idx, 1)[0];
             if (modoCortar && sirveCorte) {
               modoCortar = false;
-              finalizarPartida(0, tirada);
+              finalizarPartida(miIdx, tirada);
             } else {
               sonarCarta();
               partida.pozo.push(tirada);
@@ -1763,8 +2508,13 @@
     function avanzarTurno() {
       partida.turno = (partida.turno + 1) % partida.asientos.length;
       partida.fase = 'ROBAR';
+      if (partida.online) {
+        publicarEstadoPartidaOnline();
+      }
       renderMesa();
-      if (partida.asientos[partida.turno].esBot) setTimeout(ejecutarTurnoBot, 750);
+      if (!partida.online && partida.asientos[partida.turno].esBot) {
+        setTimeout(ejecutarTurnoBot, 750);
+      }
     }
 
     function ejecutarTurnoBot() {
@@ -1791,6 +2541,7 @@
       }
       sonarCarta();
       partida.fase = 'TIRAR';
+      if (partida.online) publicarEstadoPartidaOnline();
       renderMesa();
 
       setTimeout(() => {
@@ -1802,7 +2553,7 @@
           for (let d = 0; d < bot.mano.length; d++) {
             const sub = bot.mano.filter((_, j) => j !== d);
             const ev = evaluarMano(sub);
-            const sc = ev.chinChon ? -100 : ev.puntos;
+            const sc = ev.chinChon ? -100 : (ev.puedeCortar ? ev.puntos - 20 : ev.puntos);
             if (sc < mejorScore) { mejorScore = sc; mejorDesc = d; }
           }
         } else {
@@ -1811,9 +2562,9 @@
 
         const tirada = bot.mano.splice(mejorDesc, 1)[0];
         const evFinal = evaluarMano(bot.mano);
-        const limite = bot.dif === 'PRO' ? 5 : 2;
 
-        if (evFinal.chinChon || evFinal.puntos <= limite) finalizarPartida(idx, tirada);
+        // Solo corta si cumple la regla estricta: 6 ligadas + 1 suelta < 5, o Chin Chón
+        if (evFinal.puedeCortar) finalizarPartida(idx, tirada);
         else {
           sonarCarta();
           partida.pozo.push(tirada);
@@ -1822,14 +2573,36 @@
       }, 650);
     }
 
+    function mostrarModalFinOnline(finInfo) {
+      if (!finInfo || !partida) return;
+      const miIdx = partida.miSeatIdx || 0;
+      const ganeYo = (finInfo.idxGanador === miIdx);
+      sonarCorte(Boolean(finInfo.esChinChon));
+
+      if (ganeYo) {
+        progreso.wins += 1;
+        progreso.xp += 25;
+        while (progreso.xp >= XP_POR_NIVEL) {
+          progreso.xp -= XP_POR_NIVEL;
+          progreso.nivel += 1;
+        }
+        guardarProgreso();
+      }
+
+      document.getElementById('fin-titulo').textContent = finInfo.titulo;
+      document.getElementById('fin-ganador').textContent = ganeYo
+        ? '¡Ganaste vos! (+25 XP)'
+        : `Ganó ${finInfo.nombreGanador}`;
+      document.getElementById('fin-puntos').textContent = finInfo.detallesTexto;
+      abrirModal('modal-fin');
+    }
+
     function finalizarPartida(idxCortador, cartaCorte) {
       partida.terminada = true;
       if (cartaCorte) partida.pozo.push(cartaCorte);
-      renderMesa();
 
       const cortador = partida.asientos[idxCortador];
       const evCortador = evaluarMano(cortador.mano);
-      sonarCorte(evCortador.chinChon);
 
       let mejorPts = Infinity;
       let idxGanador = idxCortador;
@@ -1842,25 +2615,22 @@
         detalles.push(`${a.nombre}: ${ev.chinChon ? 'CHIN CHÓN!' : ev.puntos + ' pts'}`);
       });
 
-      const ganeYo = (idxGanador === 0);
-      if (ganeYo) {
-        progreso.wins += 1;
-        progreso.xp += 25;
-        while (progreso.xp >= XP_POR_NIVEL) {
-          progreso.xp -= XP_POR_NIVEL;
-          progreso.nivel += 1;
-        }
-        guardarProgreso();
-      }
+      const finInfo = {
+        idxGanador,
+        nombreGanador: partida.asientos[idxGanador].nombre,
+        esChinChon: evCortador.chinChon,
+        titulo: evCortador.chinChon
+          ? `${cortador.nombre} hizo ¡CHIN CHÓN!`
+          : `${cortador.nombre} ha cortado`,
+        detallesTexto: detalles.join('  |  ')
+      };
+      partida.finInfo = finInfo;
 
-      document.getElementById('fin-titulo').textContent = evCortador.chinChon
-        ? `${cortador.nombre} hizo ¡CHIN CHÓN!`
-        : `${cortador.nombre} ha cortado`;
-      document.getElementById('fin-ganador').textContent = ganeYo
-        ? '¡Ganaste vos! (+25 XP)'
-        : `Ganó ${partida.asientos[idxGanador].nombre}`;
-      document.getElementById('fin-puntos').textContent = detalles.join('  |  ');
-      abrirModal('modal-fin');
+      if (partida.online) {
+        publicarEstadoPartidaOnline();
+      }
+      renderMesa();
+      mostrarModalFinOnline(finInfo);
     }
   </script>
 </body>
