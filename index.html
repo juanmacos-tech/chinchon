@@ -39,7 +39,7 @@
 
     .bg-carta {
       position: absolute;
-      width: clamp(68px, 8.5vw, 112px);
+      width: clamp(66px, 8.2vw, 108px);
       aspect-ratio: 2 / 3;
       border-radius: 10px;
       overflow: hidden;
@@ -78,7 +78,7 @@
       position: fixed;
       bottom: 14px;
       left: 14px;
-      width: 185px;
+      width: 195px;
       background: rgba(12, 24, 17, 0.92);
       border: 1.5px solid rgba(250, 204, 72, 0.65);
       border-radius: 10px;
@@ -87,7 +87,7 @@
     }
 
     .hud-nivel {
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 900;
       letter-spacing: 0.4px;
       color: var(--gold);
@@ -96,7 +96,7 @@
 
     .xp-bar {
       position: relative;
-      height: 11px;
+      height: 12px;
       background: rgba(255, 255, 255, 0.12);
       border-radius: 999px;
       overflow: hidden;
@@ -106,7 +106,7 @@
     }
 
     .xp-fill {
-      height: 7px;
+      height: 8px;
       width: 12%;
       min-width: 8px;
       background: #38c96b;
@@ -246,18 +246,18 @@
     .btn-muted { background: #3b423e; opacity: 0.9; }
 
     .bot-card {
-      width: min(340px, 90vw);
+      width: min(355px, 92vw);
       background: #1c4e34;
       border: 3px solid #0f1912;
       border-radius: 14px;
-      padding: 12px 16px;
+      padding: 13px 16px;
       margin-bottom: 12px;
       text-align: left;
       color: #fff;
       cursor: pointer;
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
     }
 
     .bot-card.selected {
@@ -266,15 +266,15 @@
     }
 
     .bot-avatar {
-      width: 48px;
-      height: 48px;
+      width: 58px;
+      height: 58px;
       border-radius: 50%;
       background: #ffffff;
-      border: 2px solid #ffe16e;
+      border: 2.5px solid #ffe16e;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 22px;
+      font-size: 28px;
       flex-shrink: 0;
       overflow: hidden;
       color: #0f2619;
@@ -290,13 +290,13 @@
     .cap-row {
       display: flex;
       gap: 8px;
-      width: min(340px, 90vw);
+      width: min(355px, 92vw);
       margin: 8px 0 18px 0;
     }
 
     .cap-btn {
       flex: 1;
-      height: 40px;
+      height: 42px;
       font-size: 13px;
       background: #18422c;
     }
@@ -321,6 +321,8 @@
 
     .modal-box {
       width: min(460px, 92vw);
+      max-height: 90vh;
+      overflow-y: auto;
       background: #102e1e;
       border: 3px solid #facc48;
       border-radius: 18px;
@@ -351,13 +353,80 @@
       font-size: 16px;
       font-weight: 800;
       padding: 0 14px;
-      margin: 10px 0 14px 0;
+      margin: 8px 0 12px 0;
       outline: none;
       user-select: text;
     }
 
     .user-input:focus {
       border-color: var(--gold);
+    }
+
+    .perfil-picker {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin: 10px 0 14px 0;
+    }
+
+    .perfil-preview {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: #184a2d;
+      border: 2.5px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .perfil-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .ajuste-seccion {
+      background: rgba(8, 24, 15, 0.65);
+      border: 1.5px solid rgba(255, 232, 125, 0.25);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .ajuste-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--gold);
+      text-align: left;
+      margin-bottom: 6px;
+    }
+
+    .volumen-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .volumen-slider {
+      flex: 1;
+      accent-color: #38c96b;
+      cursor: pointer;
+    }
+
+    .volumen-valor {
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--gold);
+      min-width: 42px;
+      text-align: right;
     }
 
     #screen-mesa {
@@ -377,7 +446,7 @@
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 6px;
+      gap: 8px;
       flex: 1;
     }
 
@@ -385,12 +454,12 @@
       background: #10301e;
       border: 2px solid #0f1912;
       border-radius: 999px;
-      padding: 4px 10px 4px 5px;
-      font-size: 12px;
-      font-weight: 800;
+      padding: 5px 14px 5px 6px;
+      font-size: 14px;
+      font-weight: 900;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
     }
 
     .rival-pill.turno {
@@ -399,8 +468,8 @@
     }
 
     .rival-mini-avatar {
-      width: 22px;
-      height: 22px;
+      width: 34px;
+      height: 34px;
       border-radius: 50%;
       background: #fff;
       color: #0f2619;
@@ -408,7 +477,7 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      font-size: 12px;
+      font-size: 18px;
       flex-shrink: 0;
     }
 
@@ -420,15 +489,15 @@
     }
 
     .btn-salir-mesa {
-      padding: 7px 12px;
-      font-size: 12px;
+      padding: 8px 14px;
+      font-size: 13px;
       background: #122c1d;
       border-radius: 10px;
       flex-shrink: 0;
     }
 
     .estado-turno {
-      font-size: clamp(14px, 3.8vw, 19px);
+      font-size: clamp(15px, 4vw, 20px);
       font-weight: 800;
       color: #ffe678;
       text-align: center;
@@ -544,9 +613,33 @@
       background: #10301e;
       border: 2px solid #73f09b;
       border-radius: 999px;
-      padding: 6px 14px;
-      font-size: 13px;
-      font-weight: 800;
+      padding: 6px 16px 6px 8px;
+      font-size: 15px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .yo-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #1d5c38;
+      border: 1.5px solid #73f09b;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .yo-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
 
     .btn-cortar {
@@ -570,10 +663,10 @@
       <h1 class="logo-title">CHIN CHÓN</h1>
     </div>
 
-    <button class="btn btn-play" onclick="sonarClick(); abrirModalUsuario()">PLAY</button>
+    <button class="btn btn-play" onclick="sonarClick(); tocarPlay()">PLAY</button>
     <div class="menu-row">
       <button class="btn btn-small" onclick="sonarClick(); abrirModal('modal-reglas')">REGLAS</button>
-      <button class="btn btn-small" onclick="sonarClick(); abrirModal('modal-ajustes')">AJUSTES</button>
+      <button class="btn btn-small" onclick="sonarClick(); abrirAjustes()">AJUSTES</button>
       <button class="btn btn-small btn-top" onclick="sonarClick(); abrirTop()">TOP</button>
     </div>
 
@@ -599,20 +692,20 @@
     <div id="card-noob" class="bot-card selected" onclick="sonarClick(); elegirBot('NOOB')">
       <div id="avatar-noob" class="bot-avatar">🤖</div>
       <div>
-        <div style="font-weight:900;font-size:17px">BOT NOOB</div>
-        <div style="font-size:12px;opacity:0.9">Robot normal · Juega tranqui</div>
+        <div style="font-weight:900;font-size:19px">BOT NOOB</div>
+        <div style="font-size:13px;opacity:0.92">Robot normal · Juega tranqui</div>
       </div>
     </div>
 
     <div id="card-pro" class="bot-card" onclick="sonarClick(); elegirBot('PRO')">
       <div id="avatar-pro" class="bot-avatar">😎</div>
       <div>
-        <div style="font-weight:900;font-size:17px">BOT PRO</div>
-        <div style="font-size:12px;opacity:0.9">Robot pro · Corta y arma juegos</div>
+        <div style="font-weight:900;font-size:19px">BOT PRO</div>
+        <div style="font-size:13px;opacity:0.92">Robot pro · Corta y arma juegos</div>
       </div>
     </div>
 
-    <div style="font-size:12px;font-weight:800;margin-top:6px;color:#e4f5ea">JUGADORES EN LA MESA:</div>
+    <div style="font-size:13px;font-weight:800;margin-top:6px;color:#e4f5ea">JUGADORES EN LA MESA:</div>
     <div class="cap-row">
       <button class="btn cap-btn active" data-cap="2" onclick="sonarClick(); elegirCap(2)">2 JUG (1v1)</button>
       <button class="btn cap-btn" data-cap="3" onclick="sonarClick(); elegirCap(3)">3 JUG</button>
@@ -634,27 +727,39 @@
     <div id="zona-mano" class="zona-mano"></div>
 
     <div class="mesa-bottom">
-      <div id="badge-yo" class="badge-yo">🟢 Jugador</div>
+      <div id="badge-yo" class="badge-yo">
+        <span id="yo-avatar-mesa" class="yo-avatar">🟢</span>
+        <span id="yo-nombre-mesa">Jugador</span>
+      </div>
       <button id="btn-cortar" class="btn btn-cortar" onclick="sonarClick(); toggleCortar()">CORTAR</button>
     </div>
   </div>
 
-  <div id="modal-usuario" class="modal-backdrop" onclick="cerrarModal(event, 'modal-usuario')">
+  <!-- Modal primera vez: nombre + foto de perfil opcional -->
+  <div id="modal-bienvenida" class="modal-backdrop">
     <div class="modal-box">
-      <h2>ELEGÍ TU NOMBRE</h2>
-      <p style="text-align:center;font-size:13px;opacity:0.9">Solo se usa en esta sesión y se borra al salir de la página.</p>
+      <h2>¡BIENVENIDO/A!</h2>
+      <p style="text-align:center;font-size:13px;opacity:0.92">Elegí tu nombre y, si querés, una foto de tu galería.</p>
+
       <input
-        id="input-usuario"
+        id="input-bienvenida-nombre"
         class="user-input"
         type="text"
         maxlength="18"
         placeholder="Tu nombre de usuario..."
-        onkeydown="if(event.key==='Enter'){sonarClick(); confirmarUsuario();}"
+        onkeydown="if(event.key==='Enter'){sonarClick(); guardarBienvenida();}"
       />
-      <div style="display:flex;gap:10px;justify-content:center">
-        <button class="btn btn-small btn-green" style="height:42px;font-size:13px" onclick="sonarClick(); confirmarUsuario()">CONTINUAR</button>
-        <button class="btn btn-small btn-red" style="height:42px;font-size:13px" onclick="sonarClick(); cerrarModalId('modal-usuario')">CANCELAR</button>
+
+      <div class="perfil-picker">
+        <div id="preview-bienvenida-foto" class="perfil-preview">🟢</div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <button type="button" class="btn btn-small btn-blue" style="height:36px;padding:0 12px;font-size:11px" onclick="sonarClick(); document.getElementById('file-bienvenida-foto').click()">ELEGIR FOTO</button>
+          <button type="button" class="btn btn-small btn-dark" style="height:30px;padding:0 12px;font-size:10px" onclick="sonarClick(); limpiarFotoBorrador('bienvenida')">SIN FOTO</button>
+        </div>
+        <input id="file-bienvenida-foto" type="file" accept="image/*" style="display:none" onchange="manejarArchivoFoto(event, 'bienvenida')" />
       </div>
+
+      <button class="btn btn-mode btn-green" style="width:220px;height:46px;font-size:16px;margin-bottom:0" onclick="sonarClick(); guardarBienvenida()">EMPEZAR A JUGAR</button>
     </div>
   </div>
 
@@ -674,11 +779,42 @@
   <div id="modal-ajustes" class="modal-backdrop" onclick="cerrarModal(event, 'modal-ajustes')">
     <div class="modal-box">
       <h2>AJUSTES</h2>
-      <button id="btn-musica" class="btn btn-mode btn-green" style="width:250px;height:46px;font-size:14px" onclick="toggleMusica()">MÚSICA DE FONDO: ON</button>
-      <br />
-      <button id="btn-sfx" class="btn btn-mode btn-blue" style="width:250px;height:46px;font-size:14px" onclick="toggleSfx()">EFECTOS DE SONIDO: ON</button>
-      <br />
-      <button class="btn btn-small btn-red" style="width:150px;margin-top:8px" onclick="sonarClick(); cerrarModalId('modal-ajustes')">CERRAR</button>
+
+      <div class="ajuste-seccion">
+        <label class="ajuste-label" for="input-ajuste-nombre">NOMBRE DE USUARIO</label>
+        <input
+          id="input-ajuste-nombre"
+          class="user-input"
+          type="text"
+          maxlength="18"
+          placeholder="Tu nombre..."
+          style="margin:0 0 10px 0;height:40px;font-size:15px"
+        />
+
+        <label class="ajuste-label">FOTO DE PERFIL</label>
+        <div class="perfil-picker" style="margin:6px 0 8px 0">
+          <div id="preview-ajuste-foto" class="perfil-preview">🟢</div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <button type="button" class="btn btn-small btn-blue" style="height:36px;padding:0 12px;font-size:11px" onclick="sonarClick(); document.getElementById('file-ajuste-foto').click()">CAMBIAR FOTO</button>
+            <button type="button" class="btn btn-small btn-dark" style="height:30px;padding:0 12px;font-size:10px" onclick="sonarClick(); limpiarFotoBorrador('ajuste')">QUITAR FOTO</button>
+          </div>
+          <input id="file-ajuste-foto" type="file" accept="image/*" style="display:none" onchange="manejarArchivoFoto(event, 'ajuste')" />
+        </div>
+
+        <button type="button" class="btn btn-small btn-green" style="width:100%;height:38px;font-size:12px" onclick="sonarClick(); guardarPerfilDesdeAjustes()">GUARDAR PERFIL</button>
+      </div>
+
+      <div class="ajuste-seccion">
+        <button id="btn-musica" class="btn btn-mode btn-green" style="width:100%;height:44px;font-size:14px;margin-bottom:8px" onclick="toggleMusica()">MÚSICA DE FONDO: ON</button>
+        <div class="volumen-row">
+          <span style="font-size:12px;font-weight:800">VOLUMEN</span>
+          <input id="slider-volumen" class="volumen-slider" type="range" min="0" max="100" value="28" oninput="cambiarVolumenMusica(this.value)" />
+          <span id="txt-volumen" class="volumen-valor">28%</span>
+        </div>
+        <button id="btn-sfx" class="btn btn-mode btn-blue" style="width:100%;height:44px;font-size:14px;margin-top:10px;margin-bottom:0" onclick="toggleSfx()">EFECTOS DE SONIDO: ON</button>
+      </div>
+
+      <button class="btn btn-small btn-red" style="width:150px;margin-top:4px" onclick="sonarClick(); cerrarModalId('modal-ajustes')">CERRAR</button>
     </div>
   </div>
 
@@ -712,29 +848,146 @@
   </div>
 
   <script>
-    // Nombre de usuario temporal solo en memoria (no se guarda al abandonar/recargar)
-    let usuarioTemporal = '';
+    // Perfil guardado (nombre + foto) y estado de primera vez
+    let perfil = JSON.parse(localStorage.getItem('chinchon_perfil') || 'null');
+    if (!perfil || typeof perfil !== 'object') {
+      perfil = { nombre: '', foto: '', configurado: false };
+    }
+    let fotoBorrador = perfil.foto || '';
 
-    function abrirModalUsuario() {
-      const inp = document.getElementById('input-usuario');
-      if (inp) {
-        inp.value = usuarioTemporal;
-        abrirModal('modal-usuario');
-        setTimeout(() => inp.focus(), 60);
+    function renderizarPreviewFoto(elId, fotoData) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.innerHTML = '';
+      if (fotoData) {
+        const img = document.createElement('img');
+        img.src = fotoData;
+        img.alt = 'Perfil';
+        el.appendChild(img);
+      } else {
+        el.textContent = '🟢';
+      }
+    }
+
+    function comprimirFotoDataUrl(file, callback) {
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        const img = new Image();
+        img.onload = function () {
+          const maxSize = 180;
+          let w = img.width;
+          let h = img.height;
+          if (w > h && w > maxSize) {
+            h = Math.round((h * maxSize) / w);
+            w = maxSize;
+          } else if (h >= w && h > maxSize) {
+            w = Math.round((w * maxSize) / h);
+            h = maxSize;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          callback(canvas.toDataURL('image/jpeg', 0.82));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function manejarArchivoFoto(event, contexto) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      comprimirFotoDataUrl(file, (dataUrl) => {
+        fotoBorrador = dataUrl;
+        if (contexto === 'bienvenida') {
+          renderizarPreviewFoto('preview-bienvenida-foto', fotoBorrador);
+        } else {
+          renderizarPreviewFoto('preview-ajuste-foto', fotoBorrador);
+        }
+      });
+      event.target.value = '';
+    }
+
+    function limpiarFotoBorrador(contexto) {
+      fotoBorrador = '';
+      if (contexto === 'bienvenida') {
+        renderizarPreviewFoto('preview-bienvenida-foto', '');
+      } else {
+        renderizarPreviewFoto('preview-ajuste-foto', '');
+      }
+    }
+
+    function tocarPlay() {
+      if (!perfil.configurado) {
+        fotoBorrador = perfil.foto || '';
+        const inp = document.getElementById('input-bienvenida-nombre');
+        if (inp) inp.value = perfil.nombre || '';
+        renderizarPreviewFoto('preview-bienvenida-foto', fotoBorrador);
+        abrirModal('modal-bienvenida');
+        setTimeout(() => { if (inp) inp.focus(); }, 60);
       } else {
         irA('screen-modos');
       }
     }
 
-    function confirmarUsuario() {
-      const inp = document.getElementById('input-usuario');
-      const limpio = (inp ? inp.value : '').trim().replace(/\s+/g, ' ');
-      usuarioTemporal = limpio || 'Jugador';
-      cerrarModalId('modal-usuario');
+    function guardarBienvenida() {
+      const inp = document.getElementById('input-bienvenida-nombre');
+      const limpio = ((inp ? inp.value : '') || '').trim().replace(/\s+/g, ' ');
+      perfil.nombre = limpio || 'Jugador';
+      perfil.foto = fotoBorrador || '';
+      perfil.configurado = true;
+      localStorage.setItem('chinchon_perfil', JSON.stringify(perfil));
+      actualizarBadgeJugador();
+      cerrarModalId('modal-bienvenida');
       irA('screen-modos');
     }
 
-    // Si en una misma sala hay 2 o más nombres iguales, les agrega #1, #2, etc.
+    function abrirAjustes() {
+      const inp = document.getElementById('input-ajuste-nombre');
+      if (inp) inp.value = perfil.nombre || 'Jugador';
+      fotoBorrador = perfil.foto || '';
+      renderizarPreviewFoto('preview-ajuste-foto', fotoBorrador);
+      abrirModal('modal-ajustes');
+    }
+
+    function guardarPerfilDesdeAjustes() {
+      const inp = document.getElementById('input-ajuste-nombre');
+      const limpio = ((inp ? inp.value : '') || '').trim().replace(/\s+/g, ' ');
+      perfil.nombre = limpio || 'Jugador';
+      perfil.foto = fotoBorrador || '';
+      perfil.configurado = true;
+      localStorage.setItem('chinchon_perfil', JSON.stringify(perfil));
+      actualizarBadgeJugador();
+      if (partida && partida.asientos && partida.asientos[0]) {
+        partida.asientos[0].nombreBase = perfil.nombre;
+        partida.asientos[0].foto = perfil.foto;
+        recalcularNombresPartida();
+        renderMesa();
+      }
+    }
+
+    function actualizarBadgeJugador(nombreMostrado) {
+      const nomEl = document.getElementById('yo-nombre-mesa');
+      const avEl = document.getElementById('yo-avatar-mesa');
+      const texto = nombreMostrado || perfil.nombre || 'Jugador';
+      if (nomEl) nomEl.textContent = texto;
+      if (avEl) {
+        avEl.innerHTML = '';
+        if (perfil.foto) {
+          const img = document.createElement('img');
+          img.src = perfil.foto;
+          img.alt = texto;
+          avEl.appendChild(img);
+        } else {
+          avEl.textContent = '🟢';
+        }
+      }
+    }
+    actualizarBadgeJugador();
+
+    // Resuelve nombres duplicados en una misma sala: si hay 2+ iguales, agrega #1, #2, etc.
     function resolverNombresEnSala(listaNombresBase) {
       const conteoTotal = {};
       listaNombresBase.forEach(n => {
@@ -881,11 +1134,16 @@
       if (bg) {
         bg.innerHTML = '';
         const flotantes = [
-          { top: '9%', left: '14%', rot: '-16deg', rutas: candidatosImagen({ palo: 'Copa', num: 12 }) },
-          { top: '6%', left: '34%', rot: '12deg', rutas: CANDIDATOS_DORSO },
-          { top: '12%', left: '78%', rot: '-18deg', rutas: candidatosImagen({ palo: 'Oro', num: 12 }) },
-          { top: '76%', left: '12%', rot: '14deg', rutas: candidatosImagen({ palo: 'Espada', num: 12 }) },
-          { top: '68%', left: '72%', rot: '16deg', rutas: candidatosImagen({ palo: 'Basto', num: 9 }) }
+          { top: '7%', left: '10%', rot: '-16deg', rutas: candidatosImagen({ palo: 'Copa', num: 12 }) },
+          { top: '6%', left: '28%', rot: '11deg', rutas: CANDIDATOS_DORSO },
+          { top: '8%', left: '54%', rot: '-9deg', rutas: candidatosImagen({ palo: 'Oro', num: 7 }) },
+          { top: '10%', left: '78%', rot: '-18deg', rutas: candidatosImagen({ palo: 'Oro', num: 12 }) },
+          { top: '34%', left: '6%', rot: '15deg', rutas: candidatosImagen({ palo: 'Espada', num: 1 }) },
+          { top: '38%', left: '86%', rot: '-12deg', rutas: CANDIDATOS_DORSO },
+          { top: '72%', left: '11%', rot: '14deg', rutas: candidatosImagen({ palo: 'Espada', num: 12 }) },
+          { top: '78%', left: '34%', rot: '-14deg', rutas: candidatosImagen({ palo: 'Basto', num: 12 }) },
+          { top: '66%', left: '72%', rot: '16deg', rutas: candidatosImagen({ palo: 'Basto', num: 9 }) },
+          { top: '82%', left: '84%', rot: '9deg', rutas: candidatosImagen({ comodin: true }) }
         ];
         flotantes.forEach((f, idx) => {
           const div = document.createElement('div');
@@ -893,7 +1151,7 @@
           div.style.top = f.top;
           div.style.left = f.left;
           div.style.setProperty('--rot', f.rot);
-          div.style.animationDelay = `${idx * 1.4}s`;
+          div.style.animationDelay = `${idx * 1.1}s`;
           const img = document.createElement('img');
           div.appendChild(img);
           aplicarImagenConFallback(img, f.rutas, () => { div.style.display = 'none'; });
@@ -907,6 +1165,8 @@
     let progreso = JSON.parse(localStorage.getItem('chinchon_prog') || '{"nivel":1,"xp":0,"wins":0}');
     let sfxActivo = true;
     let musicaActiva = true;
+    let volumenMusica = Number(localStorage.getItem('chinchon_vol') ?? 0.28);
+    if (Number.isNaN(volumenMusica)) volumenMusica = 0.28;
     let audioCtx = null;
 
     const audioCartaLocal = new Audio();
@@ -926,7 +1186,7 @@
 
     const audioMusicaLocal = new Audio();
     audioMusicaLocal.loop = true;
-    audioMusicaLocal.volume = 0.28;
+    audioMusicaLocal.volume = volumenMusica;
     audioMusicaLocal.preload = 'auto';
     let musicaLocalDisponible = false;
     (function cargarMusicaLocal() {
@@ -943,6 +1203,27 @@
       audioMusicaLocal.addEventListener('error', probar);
       probar();
     })();
+
+    function sincronizarControlVolumen() {
+      const pct = Math.round(volumenMusica * 100);
+      const sl = document.getElementById('slider-volumen');
+      const tx = document.getElementById('txt-volumen');
+      if (sl) sl.value = pct;
+      if (tx) tx.textContent = `${pct}%`;
+      audioMusicaLocal.volume = volumenMusica;
+    }
+    sincronizarControlVolumen();
+
+    function cambiarVolumenMusica(val) {
+      const pct = Math.max(0, Math.min(100, Number(val) || 0));
+      volumenMusica = pct / 100;
+      localStorage.setItem('chinchon_vol', String(volumenMusica));
+      sincronizarControlVolumen();
+      if (musicaActiva && volumenMusica > 0 && !musicaLocalDisponible) {
+        getAudioCtx();
+        tocarCompasJazz();
+      }
+    }
 
     function getAudioCtx() {
       const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -1036,20 +1317,21 @@
     let idxCompas = 0;
 
     function tocarCompasJazz() {
-      if (!musicaActiva || musicaLocalDisponible) return;
+      if (!musicaActiva || musicaLocalDisponible || volumenMusica <= 0) return;
       const ctx = getAudioCtx();
       if (!ctx || ctx.state !== 'running') return;
       try {
         const compas = COMPASES_JAZZ[idxCompas % COMPASES_JAZZ.length];
         idxCompas++;
         const now = ctx.currentTime;
+        const escala = Math.max(0.05, volumenMusica / 0.28);
 
         const bassOsc = ctx.createOscillator();
         const bassGain = ctx.createGain();
         bassOsc.type = 'sine';
         bassOsc.frequency.setValueAtTime(compas.bajo, now);
         bassGain.gain.setValueAtTime(0.001, now);
-        bassGain.gain.linearRampToValueAtTime(0.025, now + 0.12);
+        bassGain.gain.linearRampToValueAtTime(0.025 * escala, now + 0.12);
         bassGain.gain.exponentialRampToValueAtTime(0.0006, now + 1.75);
         bassOsc.connect(bassGain);
         bassGain.connect(ctx.destination);
@@ -1062,7 +1344,7 @@
           osc.type = 'triangle';
           osc.frequency.setValueAtTime(freq, now + i * 0.14);
           gain.gain.setValueAtTime(0.0004, now + i * 0.14);
-          gain.gain.linearRampToValueAtTime(0.011, now + i * 0.14 + 0.18);
+          gain.gain.linearRampToValueAtTime(0.011 * escala, now + i * 0.14 + 0.18);
           gain.gain.exponentialRampToValueAtTime(0.0004, now + 1.75);
           osc.connect(gain);
           gain.connect(ctx.destination);
@@ -1096,6 +1378,7 @@
       actualizarBotonesAudio();
       if (musicaActiva) {
         if (musicaLocalDisponible) {
+          audioMusicaLocal.volume = volumenMusica;
           audioMusicaLocal.play().catch(() => {});
         } else {
           getAudioCtx();
@@ -1115,6 +1398,7 @@
     document.addEventListener('pointerdown', () => {
       if (musicaActiva) {
         if (musicaLocalDisponible && audioMusicaLocal.paused) {
+          audioMusicaLocal.volume = volumenMusica;
           audioMusicaLocal.play().catch(() => {});
         } else if (!musicaLocalDisponible) {
           getAudioCtx();
@@ -1276,18 +1560,28 @@
     let partida = null;
     let modoCortar = false;
 
+    function recalcularNombresPartida() {
+      if (!partida || !partida.asientos) return;
+      const bases = partida.asientos.map(a => a.nombreBase);
+      const resueltos = resolverNombresEnSala(bases);
+      partida.asientos.forEach((a, i) => {
+        a.nombre = resueltos[i];
+      });
+    }
+
     function iniciarPartidaBot() {
       const mazo = crearMazo();
-      const nombreJugadorBase = usuarioTemporal || 'Jugador';
-      const bases = [nombreJugadorBase];
+      const nombreJugadorBase = perfil.nombre || 'Jugador';
+      const asientos = [{
+        nombreBase: nombreJugadorBase,
+        nombre: nombreJugadorBase,
+        esBot: false,
+        foto: perfil.foto || '',
+        mano: []
+      }];
       for (let i = 1; i < capacidadMesa; i++) {
-        bases.push(`BOT ${botDif}`);
-      }
-      const nombresResueltos = resolverNombresEnSala(bases);
-
-      const asientos = [{ nombre: nombresResueltos[0], esBot: false, mano: [] }];
-      for (let i = 1; i < capacidadMesa; i++) {
-        asientos.push({ nombre: nombresResueltos[i], esBot: true, dif: botDif, mano: [] });
+        const baseBot = `BOT ${botDif}`;
+        asientos.push({ nombreBase: baseBot, nombre: baseBot, esBot: true, dif: botDif, mano: [] });
       }
 
       asientos.forEach(a => {
@@ -1301,6 +1595,7 @@
         fase: 'ROBAR',
         terminada: false
       };
+      recalcularNombresPartida();
       modoCortar = false;
       sonarCarta();
       irA('screen-mesa');
@@ -1378,8 +1673,7 @@
       const yo = partida.asientos[0];
       const esMiTurno = (partida.turno === 0 && !partida.terminada);
 
-      const badgeYo = document.getElementById('badge-yo');
-      if (badgeYo) badgeYo.textContent = `🟢 ${yo.nombre}`;
+      actualizarBadgeJugador(yo.nombre);
 
       const rivBar = document.getElementById('rivales-bar');
       rivBar.innerHTML = '';
