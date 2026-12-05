@@ -6,9 +6,9 @@
   <title>Chin Chón Online</title>
   <style>
     :root {
-      --felt-top: #1f6b41;
-      --felt-mid: #124227;
-      --felt-bot: #081e12;
+      --felt-top: #184a2d;
+      --felt-mid: #0d2b1a;
+      --felt-bot: #07180e;
       --gold: #ffe87d;
     }
 
@@ -25,116 +25,41 @@
       height: 100%;
       overflow: hidden;
       font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-      background: radial-gradient(circle at 50% 35%, var(--felt-top) 0%, var(--felt-mid) 58%, var(--felt-bot) 100%);
+      background: radial-gradient(circle at 50% 42%, var(--felt-top) 0%, var(--felt-mid) 62%, var(--felt-bot) 100%);
       color: #fff;
     }
 
-    /* Pantalla de carga estilo Roblox */
-    #loading-screen {
+    /* Cartas flotando de fondo en el menú estilo Roblox */
+    .bg-cartas {
       position: fixed;
       inset: 0;
-      z-index: 100;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      padding: 36px 24px 32px 24px;
-      background:
-        radial-gradient(circle at 50% 30%, rgba(56, 201, 107, 0.22), transparent 55%),
-        linear-gradient(180deg, #0b1912 0%, #07100c 100%);
-      transition: opacity 0.45s ease, visibility 0.45s ease;
-    }
-
-    #loading-screen.fade-out {
-      opacity: 0;
-      visibility: hidden;
       pointer-events: none;
-    }
-
-    .load-top {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      color: #9be7b5;
-      opacity: 0.9;
-    }
-
-    .load-center {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 14px;
-      text-align: center;
-    }
-
-    .rbx-spinner {
-      width: 68px;
-      height: 68px;
-      border-radius: 16px;
-      border: 5px solid rgba(255, 255, 255, 0.14);
-      border-top-color: #facc48;
-      border-right-color: #38c96b;
-      animation: rbxSpin 0.85s linear infinite;
-      box-shadow: 0 0 24px rgba(250, 204, 72, 0.25);
-    }
-
-    @keyframes rbxSpin {
-      0% { transform: rotate(0deg) scale(1); }
-      50% { transform: rotate(180deg) scale(1.05); }
-      100% { transform: rotate(360deg) scale(1); }
-    }
-
-    .load-title {
-      font-size: clamp(36px, 9vw, 56px);
-      font-weight: 900;
-      margin: 0;
-      background: linear-gradient(180deg, #fff5af 0%, #facc48 55%, #d6921c 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 4px 0 #141914);
-    }
-
-    .load-status {
-      font-size: 14px;
-      font-weight: 700;
-      color: #d7f3e0;
-      min-height: 20px;
-    }
-
-    .load-bottom {
-      width: min(420px, 88vw);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .load-meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      font-weight: 800;
-      color: var(--gold);
-    }
-
-    .load-bar-track {
-      width: 100%;
-      height: 12px;
-      background: rgba(255, 255, 255, 0.12);
-      border: 2px solid rgba(250, 204, 72, 0.55);
-      border-radius: 999px;
       overflow: hidden;
+      z-index: 1;
     }
 
-    .load-bar-fill {
-      width: 0%;
+    .bg-carta {
+      position: absolute;
+      width: clamp(68px, 8.5vw, 112px);
+      aspect-ratio: 2 / 3;
+      border-radius: 10px;
+      overflow: hidden;
+      opacity: 0.22;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      animation: flotarCarta 9s ease-in-out infinite;
+    }
+
+    .bg-carta img {
+      width: 100%;
       height: 100%;
-      background: linear-gradient(90deg, #2eb25c, #facc48);
-      border-radius: 999px;
-      transition: width 0.2s ease;
+      object-fit: cover;
+      display: block;
+    }
+
+    @keyframes flotarCarta {
+      0%, 100% { transform: translateY(0px) rotate(var(--rot, 0deg)); }
+      50% { transform: translateY(-10px) rotate(calc(var(--rot, 0deg) + 2.5deg)); }
     }
 
     .screen {
@@ -145,41 +70,69 @@
       align-items: center;
       justify-content: center;
       padding: 16px;
+      z-index: 5;
     }
 
     .screen.active { display: flex; }
 
+    /* Botón ADMIN arriba a la derecha en el menú */
+    .btn-admin {
+      position: fixed;
+      top: 16px;
+      right: 18px;
+      padding: 8px 18px;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      background: #7b2cbf;
+      color: #fff;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      border-radius: 9px;
+      cursor: pointer;
+      z-index: 25;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    .btn-admin:active { transform: translateY(2px); }
+
+    /* HUD abajo a la izquierda */
     .hud-progreso {
       position: fixed;
       bottom: 14px;
       left: 14px;
-      width: 210px;
-      background: rgba(12, 37, 23, 0.95);
-      border: 2px solid #facc48;
-      border-radius: 12px;
+      width: 185px;
+      background: rgba(12, 24, 17, 0.92);
+      border: 1.5px solid rgba(250, 204, 72, 0.65);
+      border-radius: 10px;
       padding: 8px 10px;
       z-index: 20;
     }
 
     .hud-nivel {
-      font-size: 13px;
-      font-weight: 800;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
       color: var(--gold);
       margin-bottom: 5px;
     }
 
     .xp-bar {
       position: relative;
-      height: 14px;
-      background: #08170e;
+      height: 11px;
+      background: rgba(255, 255, 255, 0.12);
       border-radius: 999px;
       overflow: hidden;
+      display: flex;
+      align-items: center;
+      padding-left: 3px;
     }
 
     .xp-fill {
-      height: 100%;
-      width: 0%;
-      background: #34c466;
+      height: 7px;
+      width: 12%;
+      min-width: 8px;
+      background: #38c96b;
+      border-radius: 999px;
       transition: width 0.3s ease;
     }
 
@@ -189,18 +142,62 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 10px;
-      font-weight: 700;
+      font-size: 9px;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    }
+
+    /* Abanico de cartas + logo CHIN CHÓN */
+    .hero-brand {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+      min-height: 120px;
+    }
+
+    .abanico-cartas {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .abanico-carta {
+      width: clamp(52px, 7vw, 76px);
+      aspect-ratio: 2 / 3;
+      border-radius: 7px;
+      overflow: hidden;
+      background: #fff;
+      border: 1.5px solid rgba(0, 0, 0, 0.55);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+      margin: 0 -14px;
+      transform: rotate(var(--ang, 0deg)) translateY(var(--ty, 0px));
+    }
+
+    .abanico-carta img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
 
     .logo-title {
-      font-size: clamp(42px, 11vw, 68px);
+      position: relative;
+      z-index: 2;
+      font-size: clamp(44px, 9.5vw, 74px);
       font-weight: 900;
-      background: linear-gradient(180deg, #fff5af 0%, #facc48 55%, #d6921c 100%);
+      letter-spacing: -1px;
+      background: linear-gradient(180deg, #fff5af 0%, #facc48 52%, #d68a16 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 4px 0 #161a12);
-      margin: 0 0 26px 0;
+      -webkit-text-stroke: 2px rgba(24, 20, 10, 0.85);
+      filter: drop-shadow(0 5px 0 rgba(10, 18, 12, 0.85));
+      margin: 0;
       text-align: center;
     }
 
@@ -214,54 +211,62 @@
     }
 
     .btn {
-      border: 3px solid #0f1912;
-      border-radius: 14px;
+      border: 2px solid rgba(10, 18, 12, 0.75);
+      border-radius: 10px;
       color: #fff;
       font-weight: 900;
       cursor: pointer;
-      box-shadow: 0 4px 0 #0f1912;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
       text-align: center;
     }
 
     .btn:active {
       transform: translateY(2px);
-      box-shadow: 0 2px 0 #0f1912;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
     }
 
     .btn-play {
-      width: min(270px, 82vw);
-      height: 64px;
-      font-size: 26px;
-      background: linear-gradient(180deg, #38c96b, #23964b);
-      margin-bottom: 16px;
+      width: min(290px, 84vw);
+      height: 54px;
+      font-size: 20px;
+      letter-spacing: 0.5px;
+      background: linear-gradient(180deg, #32c265, #239b4e);
+      margin-bottom: 12px;
     }
 
     .menu-row {
       display: flex;
       gap: 10px;
-      width: min(340px, 90vw);
+      width: min(290px, 84vw);
     }
 
     .btn-small {
       flex: 1;
-      height: 44px;
-      font-size: 14px;
-      background: #1c4e34;
+      height: 36px;
+      font-size: 11px;
+      letter-spacing: 0.5px;
+      background: rgba(16, 36, 25, 0.92);
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
     }
 
-    .btn-top { background: #cd8e1c; }
+    .btn-top {
+      background: linear-gradient(180deg, #df9b1f, #b9790e);
+      border-color: rgba(255, 232, 125, 0.35);
+    }
 
     .btn-mode {
       width: min(290px, 86vw);
-      height: 58px;
-      font-size: 21px;
-      margin-bottom: 14px;
+      height: 54px;
+      font-size: 19px;
+      margin-bottom: 12px;
     }
 
-    .btn-green { background: #2eb25c; }
-    .btn-blue { background: #307ece; }
+    .btn-green { background: linear-gradient(180deg, #32c265, #239b4e); }
+    .btn-blue { background: linear-gradient(180deg, #3b8ce0, #2568b0); }
     .btn-dark { background: #1c4e34; }
     .btn-red { background: #a53434; }
+    .btn-muted { background: #3b423e; opacity: 0.9; }
 
     .bot-card {
       width: min(340px, 90vw);
@@ -528,27 +533,17 @@
 </head>
 <body>
 
-  <!-- Pantalla de carga estilo Roblox -->
-  <div id="loading-screen">
-    <div class="load-top">CHIN CHÓN STUDIO · MESA ONLINE</div>
-    <div class="load-center">
-      <div class="rbx-spinner"></div>
-      <h1 class="load-title">CHIN CHÓN</h1>
-      <div id="load-status" class="load-status">Preparando la baraja...</div>
-    </div>
-    <div class="load-bottom">
-      <div class="load-meta">
-        <span>CARGANDO RECURSOS</span>
-        <span id="load-pct">0%</span>
-      </div>
-      <div class="load-bar-track">
-        <div id="load-bar-fill" class="load-bar-fill"></div>
-      </div>
-    </div>
-  </div>
+  <!-- Cartas flotando de fondo -->
+  <div id="bg-cartas" class="bg-cartas"></div>
 
   <div id="screen-menu" class="screen active">
-    <h1 class="logo-title">CHIN CHÓN</h1>
+    <button class="btn-admin" onclick="sonarClick(); abrirModal('modal-admin')">ADMIN</button>
+
+    <div class="hero-brand">
+      <div id="abanico-cartas" class="abanico-cartas"></div>
+      <h1 class="logo-title">CHIN CHÓN</h1>
+    </div>
+
     <button class="btn btn-play" onclick="sonarClick(); irA('screen-modos')">PLAY</button>
     <div class="menu-row">
       <button class="btn btn-small" onclick="sonarClick(); abrirModal('modal-reglas')">REGLAS</button>
@@ -634,9 +629,23 @@
   <div id="modal-ajustes" class="modal-backdrop" onclick="cerrarModal(event, 'modal-ajustes')">
     <div class="modal-box">
       <h2>AJUSTES</h2>
-      <button id="btn-sfx" class="btn btn-mode btn-blue" style="width:240px;height:46px;font-size:15px" onclick="toggleSfx()">SONIDO: ON</button>
+      <button id="btn-musica" class="btn btn-mode btn-green" style="width:250px;height:46px;font-size:14px" onclick="toggleMusica()">MÚSICA DE FONDO: ON</button>
       <br />
-      <button class="btn btn-small btn-red" style="width:150px;margin-top:10px" onclick="sonarClick(); cerrarModalId('modal-ajustes')">CERRAR</button>
+      <button id="btn-sfx" class="btn btn-mode btn-blue" style="width:250px;height:46px;font-size:14px" onclick="toggleSfx()">EFECTOS DE SONIDO: ON</button>
+      <br />
+      <button class="btn btn-small btn-red" style="width:150px;margin-top:8px" onclick="sonarClick(); cerrarModalId('modal-ajustes')">CERRAR</button>
+    </div>
+  </div>
+
+  <div id="modal-admin" class="modal-backdrop" onclick="cerrarModal(event, 'modal-admin')">
+    <div class="modal-box">
+      <h2>PANEL ADMIN</h2>
+      <p style="text-align:center">Ajustes rápidos de progreso local en este navegador:</p>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0">
+        <button class="btn btn-small btn-green" style="flex:none;padding:0 14px" onclick="sonarClick(); sumarXpAdmin(150)">+150 XP</button>
+        <button class="btn btn-small btn-blue" style="flex:none;padding:0 14px" onclick="sonarClick(); resetProgresoAdmin()">RESET XP</button>
+      </div>
+      <button class="btn btn-small btn-red" style="width:150px;margin-top:8px" onclick="sonarClick(); cerrarModalId('modal-admin')">CERRAR</button>
     </div>
   </div>
 
@@ -716,14 +725,66 @@
       probar();
     }
 
-    // Sistema de sonido (Web Audio API)
+    // Armar abanico detrás del logo y cartas flotantes de fondo
+    function montarDecoracionMenu() {
+      const abanico = document.getElementById('abanico-cartas');
+      if (abanico) {
+        abanico.innerHTML = '';
+        const specs = [
+          { carta: { palo: 'Copa', num: 12 }, ang: -24, ty: 10 },
+          { carta: { palo: 'Espada', num: 11 }, ang: -12, ty: 3 },
+          { carta: { palo: 'Oro', num: 10 }, ang: 0, ty: 0 },
+          { carta: { palo: 'Basto', num: 11 }, ang: 12, ty: 3 },
+          { carta: { palo: 'Copa', num: 10 }, ang: 24, ty: 10 }
+        ];
+        specs.forEach(s => {
+          const d = document.createElement('div');
+          d.className = 'abanico-carta';
+          d.style.setProperty('--ang', `${s.ang}deg`);
+          d.style.setProperty('--ty', `${s.ty}px`);
+          const img = document.createElement('img');
+          d.appendChild(img);
+          aplicarImagenConFallback(img, candidatosImagen(s.carta), () => { d.style.display = 'none'; });
+          abanico.appendChild(d);
+        });
+      }
+
+      const bg = document.getElementById('bg-cartas');
+      if (bg) {
+        bg.innerHTML = '';
+        const flotantes = [
+          { top: '9%', left: '14%', rot: '-16deg', rutas: candidatosImagen({ palo: 'Copa', num: 12 }) },
+          { top: '6%', left: '34%', rot: '12deg', rutas: CANDIDATOS_DORSO },
+          { top: '12%', left: '78%', rot: '-18deg', rutas: candidatosImagen({ palo: 'Oro', num: 12 }) },
+          { top: '76%', left: '12%', rot: '14deg', rutas: candidatosImagen({ palo: 'Espada', num: 12 }) },
+          { top: '68%', left: '72%', rot: '16deg', rutas: candidatosImagen({ palo: 'Basto', num: 9 }) }
+        ];
+        flotantes.forEach((f, idx) => {
+          const div = document.createElement('div');
+          div.className = 'bg-carta';
+          div.style.top = f.top;
+          div.style.left = f.left;
+          div.style.setProperty('--rot', f.rot);
+          div.style.animationDelay = `${idx * 1.4}s`;
+          const img = document.createElement('img');
+          div.appendChild(img);
+          aplicarImagenConFallback(img, f.rutas, () => { div.style.display = 'none'; });
+          bg.appendChild(div);
+        });
+      }
+    }
+    montarDecoracionMenu();
+
+    // Audio: efectos + música de fondo en loop
     const XP_POR_NIVEL = 300;
     let progreso = JSON.parse(localStorage.getItem('chinchon_prog') || '{"nivel":1,"xp":0,"wins":0}');
     let sfxActivo = true;
+    let musicaActiva = true;
     let audioCtx = null;
+    let loopMusicaId = null;
+    let pasoMusica = 0;
 
     function getAudioCtx() {
-      if (!sfxActivo) return null;
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return null;
       if (!audioCtx) audioCtx = new Ctx();
@@ -732,6 +793,7 @@
     }
 
     function sonarClick() {
+      if (!sfxActivo) return;
       const ctx = getAudioCtx();
       if (!ctx) return;
       try {
@@ -750,6 +812,7 @@
     }
 
     function sonarCarta() {
+      if (!sfxActivo) return;
       const ctx = getAudioCtx();
       if (!ctx) return;
       try {
@@ -768,6 +831,7 @@
     }
 
     function sonarCorte(esChinChon = false) {
+      if (!sfxActivo) return;
       const ctx = getAudioCtx();
       if (!ctx) return;
       try {
@@ -788,66 +852,99 @@
       } catch (e) {}
     }
 
+    const MELODIA_LOOP = [261.63, 329.63, 392.00, 329.63, 293.66, 349.23, 440.00, 349.23];
+
+    function tocarNotaMusica() {
+      if (!musicaActiva) return;
+      const ctx = getAudioCtx();
+      if (!ctx || ctx.state !== 'running') return;
+      try {
+        const freq = MELODIA_LOOP[pasoMusica % MELODIA_LOOP.length];
+        pasoMusica++;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.025, now + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.42);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.44);
+      } catch (e) {}
+    }
+
+    function iniciarLoopMusica() {
+      if (loopMusicaId) clearInterval(loopMusicaId);
+      loopMusicaId = setInterval(tocarNotaMusica, 460);
+    }
+
+    function actualizarBotonesAudio() {
+      const bMus = document.getElementById('btn-musica');
+      const bSfx = document.getElementById('btn-sfx');
+      if (bMus) {
+        bMus.textContent = `MÚSICA DE FONDO: ${musicaActiva ? 'ON' : 'OFF'}`;
+        bMus.classList.toggle('btn-green', musicaActiva);
+        bMus.classList.toggle('btn-muted', !musicaActiva);
+      }
+      if (bSfx) {
+        bSfx.textContent = `EFECTOS DE SONIDO: ${sfxActivo ? 'ON' : 'OFF'}`;
+        bSfx.classList.toggle('btn-blue', sfxActivo);
+        bSfx.classList.toggle('btn-muted', !sfxActivo);
+      }
+    }
+
+    function toggleMusica() {
+      musicaActiva = !musicaActiva;
+      actualizarBotonesAudio();
+      if (musicaActiva) {
+        getAudioCtx();
+        tocarNotaMusica();
+      }
+    }
+
+    function toggleSfx() {
+      sfxActivo = !sfxActivo;
+      actualizarBotonesAudio();
+      if (sfxActivo) sonarClick();
+    }
+
+    // Desbloquea el audio al primer toque/clic en cualquier parte
+    document.addEventListener('pointerdown', () => {
+      if (!audioCtx && (musicaActiva || sfxActivo)) {
+        getAudioCtx();
+        if (musicaActiva) tocarNotaMusica();
+      } else if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }, { passive: true });
+
+    actualizarBotonesAudio();
+    iniciarLoopMusica();
+
     function guardarProgreso() {
       localStorage.setItem('chinchon_prog', JSON.stringify(progreso));
       document.getElementById('hud-nivel').textContent = `NIVEL ${progreso.nivel} · ${progreso.wins} W`;
       document.getElementById('xp-text').textContent = `${progreso.xp} / ${XP_POR_NIVEL} XP`;
-      document.getElementById('xp-fill').style.width = `${Math.min(100, (progreso.xp / XP_POR_NIVEL) * 100)}%`;
+      document.getElementById('xp-fill').style.width = `${Math.max(8, Math.min(100, (progreso.xp / XP_POR_NIVEL) * 100))}%`;
     }
     guardarProgreso();
 
-    // Pantalla de carga estilo Roblox (precarga de imágenes + barra fluida)
-    function precargarRutas(rutas) {
-      return new Promise((resolve) => {
-        if (!rutas.length) { resolve(false); return; }
-        let idx = 0;
-        const img = new Image();
-        function intentar() {
-          if (idx >= rutas.length) { resolve(false); return; }
-          img.onload = () => resolve(true);
-          img.onerror = intentar;
-          img.src = encodeURI(rutas[idx++]);
-        }
-        intentar();
-      });
+    function sumarXpAdmin(cant) {
+      progreso.xp += cant;
+      while (progreso.xp >= XP_POR_NIVEL) {
+        progreso.xp -= XP_POR_NIVEL;
+        progreso.nivel += 1;
+      }
+      guardarProgreso();
     }
 
-    async function iniciarPantallaCarga() {
-      const fill = document.getElementById('load-bar-fill');
-      const pct = document.getElementById('load-pct');
-      const status = document.getElementById('load-status');
-      const screen = document.getElementById('loading-screen');
-
-      const tareas = [];
-      for (const palo of ['Oro', 'Copa', 'Espada', 'Basto']) {
-        for (let num = 1; num <= 12; num++) {
-          tareas.push({ label: `Cargando ${num} de ${palo}...`, rutas: candidatosImagen({ palo, num, comodin: false }) });
-        }
-      }
-      tareas.push({ label: 'Cargando comodín...', rutas: candidatosImagen({ comodin: true }) });
-      tareas.push({ label: 'Cargando dorso de la baraja...', rutas: CANDIDATOS_DORSO });
-
-      const total = tareas.length;
-      let hechas = 0;
-
-      for (const t of tareas) {
-        status.textContent = t.label;
-        await precargarRutas(t.rutas);
-        hechas++;
-        const valor = Math.round((hechas / total) * 100);
-        fill.style.width = `${valor}%`;
-        pct.textContent = `${valor}%`;
-      }
-
-      status.textContent = '¡Listo para jugar!';
-      fill.style.width = '100%';
-      pct.textContent = '100%';
-
-      setTimeout(() => {
-        screen.classList.add('fade-out');
-      }, 250);
+    function resetProgresoAdmin() {
+      progreso = { nivel: 1, xp: 0, wins: 0 };
+      guardarProgreso();
     }
-    iniciarPantallaCarga();
 
     let botDif = 'NOOB';
     let capacidadMesa = 2;
@@ -865,12 +962,6 @@
       document.getElementById('top-detalle').textContent =
         `Nivel ${progreso.nivel} · ${progreso.xp}/${XP_POR_NIVEL} XP · ${progreso.wins} partidas ganadas`;
       abrirModal('modal-top');
-    }
-
-    function toggleSfx() {
-      sfxActivo = !sfxActivo;
-      document.getElementById('btn-sfx').textContent = `SONIDO: ${sfxActivo ? 'ON' : 'OFF'}`;
-      if (sfxActivo) sonarClick();
     }
 
     function elegirBot(dif) {
