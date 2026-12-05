@@ -266,16 +266,25 @@
     }
 
     .bot-avatar {
-      width: 44px;
-      height: 44px;
+      width: 48px;
+      height: 48px;
       border-radius: 50%;
-      background: #0f2619;
+      background: #ffffff;
       border: 2px solid #ffe16e;
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 22px;
       flex-shrink: 0;
+      overflow: hidden;
+      color: #0f2619;
+    }
+
+    .bot-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
 
     .cap-row {
@@ -332,6 +341,25 @@
       color: #ebf5ee;
     }
 
+    .user-input {
+      width: 100%;
+      height: 44px;
+      border-radius: 10px;
+      border: 2px solid rgba(255, 232, 125, 0.65);
+      background: #0a1f14;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      padding: 0 14px;
+      margin: 10px 0 14px 0;
+      outline: none;
+      user-select: text;
+    }
+
+    .user-input:focus {
+      border-color: var(--gold);
+    }
+
     #screen-mesa {
       justify-content: space-between;
       padding: 10px 8px 14px 8px;
@@ -357,14 +385,38 @@
       background: #10301e;
       border: 2px solid #0f1912;
       border-radius: 999px;
-      padding: 5px 11px;
+      padding: 4px 10px 4px 5px;
       font-size: 12px;
       font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .rival-pill.turno {
       background: #246c3e;
       border-color: #ffe16e;
+    }
+
+    .rival-mini-avatar {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #fff;
+      color: #0f2619;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .rival-mini-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
 
     .btn-salir-mesa {
@@ -518,7 +570,7 @@
       <h1 class="logo-title">CHIN CHÓN</h1>
     </div>
 
-    <button class="btn btn-play" onclick="sonarClick(); irA('screen-modos')">PLAY</button>
+    <button class="btn btn-play" onclick="sonarClick(); abrirModalUsuario()">PLAY</button>
     <div class="menu-row">
       <button class="btn btn-small" onclick="sonarClick(); abrirModal('modal-reglas')">REGLAS</button>
       <button class="btn btn-small" onclick="sonarClick(); abrirModal('modal-ajustes')">AJUSTES</button>
@@ -545,7 +597,7 @@
     <h2 class="sub-title">ELEGÍ TU BOT</h2>
 
     <div id="card-noob" class="bot-card selected" onclick="sonarClick(); elegirBot('NOOB')">
-      <div class="bot-avatar">🤖</div>
+      <div id="avatar-noob" class="bot-avatar">🤖</div>
       <div>
         <div style="font-weight:900;font-size:17px">BOT NOOB</div>
         <div style="font-size:12px;opacity:0.9">Robot normal · Juega tranqui</div>
@@ -553,7 +605,7 @@
     </div>
 
     <div id="card-pro" class="bot-card" onclick="sonarClick(); elegirBot('PRO')">
-      <div class="bot-avatar">😎</div>
+      <div id="avatar-pro" class="bot-avatar">😎</div>
       <div>
         <div style="font-weight:900;font-size:17px">BOT PRO</div>
         <div style="font-size:12px;opacity:0.9">Robot pro · Corta y arma juegos</div>
@@ -582,8 +634,27 @@
     <div id="zona-mano" class="zona-mano"></div>
 
     <div class="mesa-bottom">
-      <div class="badge-yo">🟢 Vos</div>
+      <div id="badge-yo" class="badge-yo">🟢 Jugador</div>
       <button id="btn-cortar" class="btn btn-cortar" onclick="sonarClick(); toggleCortar()">CORTAR</button>
+    </div>
+  </div>
+
+  <div id="modal-usuario" class="modal-backdrop" onclick="cerrarModal(event, 'modal-usuario')">
+    <div class="modal-box">
+      <h2>ELEGÍ TU NOMBRE</h2>
+      <p style="text-align:center;font-size:13px;opacity:0.9">Solo se usa durante tu sesión actual y no queda guardado al salir.</p>
+      <input
+        id="input-usuario"
+        class="user-input"
+        type="text"
+        maxlength="18"
+        placeholder="Tu nombre de usuario..."
+        onkeydown="if(event.key==='Enter'){sonarClick(); confirmarUsuario();}"
+      />
+      <div style="display:flex;gap:10px;justify-content:center">
+        <button class="btn btn-small btn-green" style="height:42px;font-size:13px" onclick="sonarClick(); confirmarUsuario()">CONTINUAR</button>
+        <button class="btn btn-small btn-red" style="height:42px;font-size:13px" onclick="sonarClick(); cerrarModalId('modal-usuario')">CANCELAR</button>
+      </div>
     </div>
   </div>
 
@@ -641,6 +712,43 @@
   </div>
 
   <script>
+    // Nombre de usuario temporal en memoria (no persiste en localStorage ni base de datos al salir)
+    let usuarioTemporal = '';
+
+    function abrirModalUsuario() {
+      const inp = document.getElementById('input-usuario');
+      inp.value = usuarioTemporal;
+      abrirModal('modal-usuario');
+      setTimeout(() => inp.focus(), 60);
+    }
+
+    function confirmarUsuario() {
+      const inp = document.getElementById('input-usuario');
+      const limpio = (inp.value || '').trim().replace(/\s+/g, ' ');
+      usuarioTemporal = limpio || 'Jugador';
+      cerrarModalId('modal-usuario');
+      irA('screen-modos');
+    }
+
+    // Resuelve nombres duplicados en una misma sala: si hay 2+ iguales, agrega #1, #2, etc.
+    function resolverNombresEnSala(listaNombresBase) {
+      const conteoTotal = {};
+      listaNombresBase.forEach(n => {
+        const clave = n.toLowerCase();
+        conteoTotal[clave] = (conteoTotal[clave] || 0) + 1;
+      });
+
+      const contadorActual = {};
+      return listaNombresBase.map(n => {
+        const clave = n.toLowerCase();
+        if (conteoTotal[clave] > 1) {
+          contadorActual[clave] = (contadorActual[clave] || 0) + 1;
+          return `${n} #${contadorActual[clave]}`;
+        }
+        return n;
+      });
+    }
+
     const NUM_A_PALABRA = {
       1: 'uno', 2: 'dos', 3: 'tres', 4: 'cuatro', 5: 'cinco', 6: 'seis',
       7: 'siete', 8: 'ocho', 9: 'nueve', 10: 'diez', 11: 'once', 12: 'doce'
@@ -674,6 +782,22 @@
       'Gemini_Generated_Image_3e58w83e58w83e58.png'
     ];
 
+    const CANDIDATOS_BOT_NOOB = [
+      'robot.avif',
+      'robot.jpg',
+      'robot.png',
+      'robot.webp'
+    ];
+
+    const CANDIDATOS_BOT_PRO = [
+      'robot pro.jpg',
+      'robot-pro.jpg',
+      'robot pro.png',
+      'robot-pro.png',
+      'robot pro.avif',
+      'robot pro.webp'
+    ];
+
     function aplicarImagenConFallback(imgEl, rutas, alFallarTodo) {
       let i = 0;
       function probar() {
@@ -685,6 +809,44 @@
       }
       imgEl.onerror = probar;
       probar();
+    }
+
+    function montarAvataresBots() {
+      const avNoob = document.getElementById('avatar-noob');
+      if (avNoob) {
+        const img = document.createElement('img');
+        img.alt = 'Bot Noob';
+        aplicarImagenConFallback(img, CANDIDATOS_BOT_NOOB, () => {
+          avNoob.innerHTML = '🤖';
+        });
+        avNoob.innerHTML = '';
+        avNoob.appendChild(img);
+      }
+
+      const avPro = document.getElementById('avatar-pro');
+      if (avPro) {
+        const img = document.createElement('img');
+        img.alt = 'Bot Pro';
+        aplicarImagenConFallback(img, CANDIDATOS_BOT_PRO, () => {
+          avPro.innerHTML = '😎';
+        });
+        avPro.innerHTML = '';
+        avPro.appendChild(img);
+      }
+    }
+    montarAvataresBots();
+
+    function crearMiniAvatarBot(dif) {
+      const span = document.createElement('span');
+      span.className = 'rival-mini-avatar';
+      const img = document.createElement('img');
+      img.alt = dif === 'NOOB' ? 'Bot Noob' : 'Bot Pro';
+      const rutas = dif === 'NOOB' ? CANDIDATOS_BOT_NOOB : CANDIDATOS_BOT_PRO;
+      aplicarImagenConFallback(img, rutas, () => {
+        span.innerHTML = dif === 'NOOB' ? '🤖' : '😎';
+      });
+      span.appendChild(img);
+      return span;
     }
 
     function montarDecoracionMenu() {
@@ -1111,11 +1273,18 @@
 
     function iniciarPartidaBot() {
       const mazo = crearMazo();
-      const asientos = [{ nombre: 'Vos', esBot: false, mano: [] }];
+      const nombreJugadorBase = usuarioTemporal || 'Jugador';
+      const bases = [nombreJugadorBase];
       for (let i = 1; i < capacidadMesa; i++) {
-        const suf = capacidadMesa > 2 ? ` #${i}` : '';
-        asientos.push({ nombre: `BOT ${botDif}${suf}`, esBot: true, dif: botDif, mano: [] });
+        bases.push(`BOT ${botDif}`);
       }
+      const nombresResueltos = resolverNombresEnSala(bases);
+
+      const asientos = [{ nombre: nombresResueltos[0], esBot: false, mano: [] }];
+      for (let i = 1; i < capacidadMesa; i++) {
+        asientos.push({ nombre: nombresResueltos[i], esBot: true, dif: botDif, mano: [] });
+      }
+
       asientos.forEach(a => {
         for (let k = 0; k < 7; k++) a.mano.push(mazo.pop());
       });
@@ -1204,12 +1373,18 @@
       const yo = partida.asientos[0];
       const esMiTurno = (partida.turno === 0 && !partida.terminada);
 
+      const badgeYo = document.getElementById('badge-yo');
+      if (badgeYo) badgeYo.textContent = `🟢 ${yo.nombre}`;
+
       const rivBar = document.getElementById('rivales-bar');
       rivBar.innerHTML = '';
       partida.asientos.slice(1).forEach((r, idx) => {
         const pill = document.createElement('div');
         pill.className = 'rival-pill' + (partida.turno === idx + 1 && !partida.terminada ? ' turno' : '');
-        pill.textContent = `${r.dif === 'NOOB' ? '🤖' : '😎'} ${r.nombre} (${r.mano.length})`;
+        pill.appendChild(crearMiniAvatarBot(r.dif));
+        const txt = document.createElement('span');
+        txt.textContent = `${r.nombre} (${r.mano.length})`;
+        pill.appendChild(txt);
         rivBar.appendChild(pill);
       });
 
