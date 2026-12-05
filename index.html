@@ -1259,11 +1259,21 @@
     </div>
   </div>
 
+  <!-- Modal TOP Leaderboard Global + Mi Progreso -->
   <div id="modal-top" class="modal-backdrop" onclick="cerrarModal(event, 'modal-top')">
     <div class="modal-box">
-      <h2>TU PROGRESO</h2>
-      <p id="top-detalle" style="text-align:center;font-weight:700"></p>
-      <button class="btn btn-small btn-red" style="width:150px;margin-top:10px" onclick="sonarClick(); cerrarModalId('modal-top')">CERRAR</button>
+      <h2>TOP LEADERBOARD</h2>
+
+      <div class="cap-row" style="width:100%;margin:4px 0 12px 0">
+        <button id="btn-tab-top-global" type="button" class="btn cap-btn active" onclick="sonarClick(); cambiarPestanaTop('GLOBAL')">TOP GLOBAL</button>
+        <button id="btn-tab-top-mio" type="button" class="btn cap-btn" onclick="sonarClick(); cambiarPestanaTop('MIO')">MI PROGRESO</button>
+      </div>
+
+      <div id="top-mi-resumen" class="admin-rival-box" style="margin-bottom:10px;text-align:center"></div>
+
+      <div id="top-lista-global" class="sala-jugadores-lista" style="max-height:240px;overflow-y:auto;margin:0 0 10px 0"></div>
+
+      <button class="btn btn-small btn-red" style="width:150px;margin-top:8px" onclick="sonarClick(); cerrarModalId('modal-top')">CERRAR</button>
     </div>
   </div>
 
@@ -1305,11 +1315,12 @@
       console.error('Error iniciando Firebase:', err);
     }
 
-    let miPlayerId = sessionStorage.getItem('chinchon_pid');
+    let miPlayerId = localStorage.getItem('chinchon_pid_persist') || sessionStorage.getItem('chinchon_pid');
     if (!miPlayerId) {
       miPlayerId = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-      sessionStorage.setItem('chinchon_pid', miPlayerId);
     }
+    localStorage.setItem('chinchon_pid_persist', miPlayerId);
+    sessionStorage.setItem('chinchon_pid', miPlayerId);
 
     let perfil = JSON.parse(localStorage.getItem('chinchon_perfil') || 'null');
     if (!perfil || typeof perfil !== 'object') {
@@ -1530,6 +1541,7 @@
       localStorage.setItem('chinchon_perfil', JSON.stringify(perfil));
       actualizarBadgeJugador();
       actualizarVisibilidadAdmin();
+      sincronizarRankingFirebase();
       cerrarModalId('modal-bienvenida');
       irA('screen-modos');
     }
@@ -1563,6 +1575,7 @@
       localStorage.setItem('chinchon_perfil', JSON.stringify(perfil));
       actualizarBadgeJugador();
       actualizarVisibilidadAdmin();
+      sincronizarRankingFirebase();
 
       if (db && salaActualId) {
         db.ref(`salas/${salaActualId}/jugadores/${miPlayerId}`).update({
@@ -2670,7 +2683,7 @@
     montarDecoracionMenu();
 
     // =========================================================================
-    // AUDIO, PAUSA EN SEGUNDO PLANO Y PROGRESO
+    // AUDIO, PAUSA EN SEGUNDO PLANO Y TOP LEADERBOARD
     // =========================================================================
     const XP_POR_NIVEL = 300;
     let progreso = JSON.parse(localStorage.getItem('chinchon_prog') || '{"nivel":1,"xp":0,"wins":0}');
@@ -2957,13 +2970,141 @@
 
     actualizarBotonesAudio();
 
+    let pestanaTopActual = 'GLOBAL';
+    let rankingCache = [];
+    let rankingEscuchado = false;
+
+    function sincronizarRankingFirebase() {
+      if (!db || !perfil || !perfil.configurado) return;
+      const nombreLimpio = (perfil.nombre ? String(perfil.nombre).trim() : '') || 'Jugador';
+
+      db.ref(`ranking/jugadores/${miPlayerId}`).set({
+        pid: miPlayerId,
+        nombre: nombreLimpio,
+        foto: perfil.foto || '',
+        nivel: Number(progreso.nivel) || 1,
+        xp: Number(progreso.xp) || 0,
+        wins: Number(progreso.wins) || 0,
+        actualizadoEn: Date.now()
+      }).catch(err => console.error('Error sincronizando ranking:', err));
+    }
+
+    function suscribirRankingFirebase() {
+      if (!db || rankingEscuchado) return;
+      rankingEscuchado = true;
+
+      db.ref('ranking/jugadores').on('value', snap => {
+        const raw = snap.val() || {};
+        rankingCache = Object.values(raw).sort((a, b) => {
+          if ((b.wins || 0) !== (a.wins || 0)) return (b.wins || 0) - (a.wins || 0);
+          if ((b.nivel || 1) !== (a.nivel || 1)) return (b.nivel || 1) - (a.nivel || 1);
+          return (b.xp || 0) - (a.xp || 0);
+        });
+        if (document.getElementById('modal-top').classList.contains('active')) {
+          renderizarModalTop();
+        }
+      }, err => console.error('Error leyendo ranking:', err));
+    }
+
+    function cambiarPestanaTop(tab) {
+      pestanaTopActual = tab;
+      document.getElementById('btn-tab-top-global').classList.toggle('active', tab === 'GLOBAL');
+      document.getElementById('btn-tab-top-mio').classList.toggle('active', tab === 'MIO');
+      renderizarModalTop();
+    }
+
+    function renderizarModalTop() {
+      const resumenEl = document.getElementById('top-mi-resumen');
+      const listaEl = document.getElementById('top-lista-global');
+      const nombreYo = (perfil && perfil.nombre) || 'Jugador';
+
+      const posPropia = rankingCache.findIndex(j => j.pid === miPlayerId);
+      const textoPos = posPropia >= 0 ? `#${posPropia + 1}` : 'Sin puesto';
+
+      if (resumenEl) {
+        resumenEl.innerHTML = `<div style="font-weight:900;color:var(--gold)">${nombreYo} · Puesto ${textoPos}</div><div>Nivel ${progreso.nivel} · ${progreso.wins} W · ${progreso.xp}/${XP_POR_NIVEL} XP</div>`;
+      }
+
+      if (!listaEl) return;
+      listaEl.innerHTML = '';
+
+      if (pestanaTopActual === 'MIO') {
+        const card = document.createElement('div');
+        card.className = 'sala-jugador-row';
+        card.style.justifyContent = 'space-between';
+        card.innerHTML = `<span>${nombreYo}</span><span style="color:var(--gold)">Nv.${progreso.nivel} · ${progreso.wins} W</span>`;
+        listaEl.appendChild(card);
+        return;
+      }
+
+      if (!db) {
+        listaEl.innerHTML = '<div style="font-size:13px;opacity:0.85;padding:12px">Firebase no disponible en este momento.</div>';
+        return;
+      }
+
+      if (rankingCache.length === 0) {
+        listaEl.innerHTML = '<div style="font-size:13px;opacity:0.85;padding:12px">Todavía no hay jugadores registrados en el ranking.</div>';
+        return;
+      }
+
+      rankingCache.slice(0, 15).forEach((jug, idx) => {
+        const row = document.createElement('div');
+        row.className = 'sala-jugador-row';
+        row.style.justifyContent = 'space-between';
+        if (jug.pid === miPlayerId) {
+          row.style.borderColor = '#73f09b';
+          row.style.background = 'rgba(50, 194, 101, 0.16)';
+        }
+
+        const izq = document.createElement('div');
+        izq.style.display = 'flex';
+        izq.style.alignItems = 'center';
+        izq.style.gap = '8px';
+
+        const medalla = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+        const puestoSpan = document.createElement('span');
+        puestoSpan.style.color = 'var(--gold)';
+        puestoSpan.style.minWidth = '28px';
+        puestoSpan.textContent = medalla;
+
+        const av = crearMiniAvatarRival({ esBot: false, foto: jug.foto || '', nombre: jug.nombre || 'Jugador' });
+        const nom = document.createElement('span');
+        nom.textContent = (jug.nombre || 'Jugador') + (jug.pid === miPlayerId ? ' (Vos)' : '');
+
+        izq.appendChild(puestoSpan);
+        izq.appendChild(av);
+        izq.appendChild(nom);
+
+        const stats = document.createElement('span');
+        stats.style.fontSize = '12px';
+        stats.style.color = '#8bf5b0';
+        stats.textContent = `Nv.${jug.nivel || 1} · ${jug.wins || 0} W`;
+
+        row.appendChild(izq);
+        row.appendChild(stats);
+        listaEl.appendChild(row);
+      });
+    }
+
+    function abrirTop() {
+      suscribirRankingFirebase();
+      sincronizarRankingFirebase();
+      pestanaTopActual = 'GLOBAL';
+      document.getElementById('btn-tab-top-global').classList.add('active');
+      document.getElementById('btn-tab-top-mio').classList.remove('active');
+      renderizarModalTop();
+      abrirModal('modal-top');
+    }
+
     function guardarProgreso() {
       localStorage.setItem('chinchon_prog', JSON.stringify(progreso));
       document.getElementById('hud-nivel').textContent = `NIVEL ${progreso.nivel} · ${progreso.wins} W`;
       document.getElementById('xp-text').textContent = `${progreso.xp} / ${XP_POR_NIVEL} XP`;
       document.getElementById('xp-fill').style.width = `${Math.max(8, Math.min(100, (progreso.xp / XP_POR_NIVEL) * 100))}%`;
+      sincronizarRankingFirebase();
     }
     guardarProgreso();
+    suscribirRankingFirebase();
 
     let botDif = 'NOOB';
     let capacidadMesa = 2;
@@ -2976,12 +3117,6 @@
     function abrirModal(id) { document.getElementById(id).classList.add('active'); }
     function cerrarModalId(id) { document.getElementById(id).classList.remove('active'); }
     function cerrarModal(e, id) { if (e.target.id === id) { sonarClick(); cerrarModalId(id); } }
-
-    function abrirTop() {
-      document.getElementById('top-detalle').textContent =
-        `Nivel ${progreso.nivel} · ${progreso.xp}/${XP_POR_NIVEL} XP · ${progreso.wins} partidas ganadas`;
-      abrirModal('modal-top');
-    }
 
     function elegirBot(dif) {
       botDif = dif;
