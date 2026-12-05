@@ -29,7 +29,6 @@
       color: #fff;
     }
 
-    /* Cartas flotando de fondo en el menú estilo Roblox */
     .bg-cartas {
       position: fixed;
       inset: 0;
@@ -44,9 +43,9 @@
       aspect-ratio: 2 / 3;
       border-radius: 10px;
       overflow: hidden;
-      opacity: 0.22;
+      opacity: 0.24;
       box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
-      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
       animation: flotarCarta 9s ease-in-out infinite;
     }
 
@@ -75,27 +74,6 @@
 
     .screen.active { display: flex; }
 
-    /* Botón ADMIN arriba a la derecha en el menú */
-    .btn-admin {
-      position: fixed;
-      top: 16px;
-      right: 18px;
-      padding: 8px 18px;
-      font-size: 12px;
-      font-weight: 900;
-      letter-spacing: 0.8px;
-      background: #7b2cbf;
-      color: #fff;
-      border: 2px solid rgba(255, 255, 255, 0.22);
-      border-radius: 9px;
-      cursor: pointer;
-      z-index: 25;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-    }
-
-    .btn-admin:active { transform: translateY(2px); }
-
-    /* HUD abajo a la izquierda */
     .hud-progreso {
       position: fixed;
       bottom: 14px;
@@ -148,7 +126,6 @@
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
     }
 
-    /* Abanico de cartas + logo CHIN CHÓN */
     .hero-brand {
       position: relative;
       display: flex;
@@ -533,12 +510,9 @@
 </head>
 <body>
 
-  <!-- Cartas flotando de fondo -->
   <div id="bg-cartas" class="bg-cartas"></div>
 
   <div id="screen-menu" class="screen active">
-    <button class="btn-admin" onclick="sonarClick(); abrirModal('modal-admin')">ADMIN</button>
-
     <div class="hero-brand">
       <div id="abanico-cartas" class="abanico-cartas"></div>
       <h1 class="logo-title">CHIN CHÓN</h1>
@@ -637,18 +611,6 @@
     </div>
   </div>
 
-  <div id="modal-admin" class="modal-backdrop" onclick="cerrarModal(event, 'modal-admin')">
-    <div class="modal-box">
-      <h2>PANEL ADMIN</h2>
-      <p style="text-align:center">Ajustes rápidos de progreso local en este navegador:</p>
-      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0">
-        <button class="btn btn-small btn-green" style="flex:none;padding:0 14px" onclick="sonarClick(); sumarXpAdmin(150)">+150 XP</button>
-        <button class="btn btn-small btn-blue" style="flex:none;padding:0 14px" onclick="sonarClick(); resetProgresoAdmin()">RESET XP</button>
-      </div>
-      <button class="btn btn-small btn-red" style="width:150px;margin-top:8px" onclick="sonarClick(); cerrarModalId('modal-admin')">CERRAR</button>
-    </div>
-  </div>
-
   <div id="modal-top" class="modal-backdrop" onclick="cerrarModal(event, 'modal-top')">
     <div class="modal-box">
       <h2>TU PROGRESO</h2>
@@ -725,7 +687,6 @@
       probar();
     }
 
-    // Armar abanico detrás del logo y cartas flotantes de fondo
     function montarDecoracionMenu() {
       const abanico = document.getElementById('abanico-cartas');
       if (abanico) {
@@ -775,7 +736,6 @@
     }
     montarDecoracionMenu();
 
-    // Audio: efectos + música de fondo en loop
     const XP_POR_NIVEL = 300;
     let progreso = JSON.parse(localStorage.getItem('chinchon_prog') || '{"nivel":1,"xp":0,"wins":0}');
     let sfxActivo = true;
@@ -911,7 +871,6 @@
       if (sfxActivo) sonarClick();
     }
 
-    // Desbloquea el audio al primer toque/clic en cualquier parte
     document.addEventListener('pointerdown', () => {
       if (!audioCtx && (musicaActiva || sfxActivo)) {
         getAudioCtx();
@@ -931,20 +890,6 @@
       document.getElementById('xp-fill').style.width = `${Math.max(8, Math.min(100, (progreso.xp / XP_POR_NIVEL) * 100))}%`;
     }
     guardarProgreso();
-
-    function sumarXpAdmin(cant) {
-      progreso.xp += cant;
-      while (progreso.xp >= XP_POR_NIVEL) {
-        progreso.xp -= XP_POR_NIVEL;
-        progreso.nivel += 1;
-      }
-      guardarProgreso();
-    }
-
-    function resetProgresoAdmin() {
-      progreso = { nivel: 1, xp: 0, wins: 0 };
-      guardarProgreso();
-    }
 
     let botDif = 'NOOB';
     let capacidadMesa = 2;
