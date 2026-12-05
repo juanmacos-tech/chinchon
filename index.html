@@ -232,6 +232,21 @@
       border-color: rgba(255, 232, 125, 0.35);
     }
 
+    .btn-admin-float {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 35;
+      padding: 8px 13px;
+      font-size: 11px;
+      letter-spacing: 0.5px;
+      background: linear-gradient(180deg, #9b30d9, #69199c);
+      border: 2px solid #ffe87d;
+      display: none;
+    }
+
+    .btn-admin-float.visible { display: inline-block; }
+
     .btn-mode {
       width: min(290px, 86vw);
       height: 54px;
@@ -241,6 +256,7 @@
 
     .btn-green { background: linear-gradient(180deg, #32c265, #239b4e); }
     .btn-blue { background: linear-gradient(180deg, #3b8ce0, #2568b0); }
+    .btn-purple { background: linear-gradient(180deg, #9b30d9, #69199c); }
     .btn-dark { background: #1c4e34; }
     .btn-red { background: #a53434; }
     .btn-muted { background: #3b423e; opacity: 0.9; }
@@ -437,7 +453,7 @@
       color: #ebf5ee;
     }
 
-    .user-input {
+    .user-input, .admin-select {
       width: 100%;
       height: 44px;
       border-radius: 10px;
@@ -452,7 +468,7 @@
       user-select: text;
     }
 
-    .user-input:focus {
+    .user-input:focus, .admin-select:focus {
       border-color: var(--gold);
     }
 
@@ -595,6 +611,13 @@
       flex-shrink: 0;
     }
 
+    .turno-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+
     .estado-turno {
       font-size: clamp(15px, 4vw, 20px);
       font-weight: 800;
@@ -602,6 +625,23 @@
       text-align: center;
       min-height: 24px;
       padding: 0 8px;
+    }
+
+    .timer-pill {
+      display: none;
+      background: rgba(11, 28, 18, 0.92);
+      border: 1.5px solid #ffe87d;
+      border-radius: 999px;
+      padding: 3px 12px;
+      font-size: 12px;
+      font-weight: 900;
+      color: #ffe87d;
+    }
+
+    .timer-pill.visible { display: inline-block; }
+    .timer-pill.urgente {
+      border-color: #ff6b6b;
+      color: #ff8a8a;
     }
 
     .zona-centro {
@@ -706,6 +746,7 @@
       align-items: center;
       justify-content: space-between;
       padding: 0 8px;
+      gap: 8px;
     }
 
     .badge-yo {
@@ -750,11 +791,23 @@
 
     .btn-cortar.visible { display: inline-block; }
     .btn-cortar.cancelar { background: #d74637; }
+
+    .admin-rival-box {
+      background: rgba(8, 22, 14, 0.8);
+      border: 1px solid rgba(255, 232, 125, 0.3);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      text-align: left;
+      font-size: 13px;
+    }
   </style>
 </head>
 <body>
 
   <div id="bg-cartas" class="bg-cartas"></div>
+
+  <button id="btn-admin-global" class="btn btn-admin-float" onclick="sonarClick(); abrirAdminPanel()">ADMIN PANEL</button>
 
   <div id="screen-menu" class="screen active">
     <div class="hero-brand">
@@ -836,7 +889,11 @@
       <button class="btn btn-salir-mesa" onclick="sonarClick(); salirDeMesa()">← VOLVER</button>
     </div>
 
-    <div id="estado-turno" class="estado-turno">Tu turno: ROBÁ del mazo o del pozo</div>
+    <div class="turno-wrapper">
+      <div id="estado-turno" class="estado-turno">Tu turno: ROBÁ del mazo o del pozo</div>
+      <div id="timer-turno" class="timer-pill">⏱ 90s</div>
+    </div>
+
     <div id="zona-centro" class="zona-centro"></div>
     <div id="zona-mano" class="zona-mano"></div>
 
@@ -846,6 +903,60 @@
         <span id="yo-nombre-mesa">Jugador (0 pts)</span>
       </div>
       <button id="btn-cortar" class="btn btn-cortar" onclick="sonarClick(); toggleCortar()">CORTAR</button>
+    </div>
+  </div>
+
+  <!-- Modal contraseña Admin para nombre "saih" -->
+  <div id="modal-admin-pass" class="modal-backdrop">
+    <div class="modal-box">
+      <h2>ACCESO RESTRINGIDO</h2>
+      <p style="text-align:center;font-size:13px;opacity:0.92">El nombre <b>saih</b> requiere contraseña de administrador.</p>
+      <input
+        id="input-admin-pass"
+        class="user-input"
+        type="password"
+        placeholder="Contraseña..."
+        onkeydown="if(event.key==='Enter'){sonarClick(); confirmarPasswordAdmin();}"
+      />
+      <div id="admin-pass-error" style="color:#ff8484;font-size:12px;font-weight:800;min-height:16px;margin-bottom:8px"></div>
+      <div style="display:flex;gap:10px;justify-content:center">
+        <button type="button" class="btn btn-small btn-purple" style="height:42px;font-size:13px" onclick="sonarClick(); confirmarPasswordAdmin()">VERIFICAR</button>
+        <button type="button" class="btn btn-small btn-red" style="height:42px;font-size:13px" onclick="sonarClick(); cancelarPasswordAdmin()">CANCELAR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Admin Panel -->
+  <div id="modal-admin-panel" class="modal-backdrop" onclick="cerrarModal(event, 'modal-admin-panel')">
+    <div class="modal-box">
+      <h2>ADMIN PANEL (saih)</h2>
+
+      <div class="ajuste-seccion">
+        <label class="ajuste-label">PROGRESO (NIVEL Y WINS)</label>
+        <div style="display:flex;gap:8px;align-items:center">
+          <div style="flex:1;text-align:left">
+            <span style="font-size:11px;opacity:0.8">Nivel</span>
+            <input id="admin-input-nivel" class="user-input" type="number" min="1" max="9999" style="margin:4px 0 0 0;height:38px" />
+          </div>
+          <div style="flex:1;text-align:left">
+            <span style="font-size:11px;opacity:0.8">Wins</span>
+            <input id="admin-input-wins" class="user-input" type="number" min="0" max="99999" style="margin:4px 0 0 0;height:38px" />
+          </div>
+        </div>
+        <button type="button" class="btn btn-small btn-green" style="width:100%;height:36px;font-size:12px;margin-top:10px" onclick="sonarClick(); adminGuardarProgreso()">GUARDAR NIVEL Y WINS</button>
+      </div>
+
+      <div id="admin-seccion-partida" class="ajuste-seccion" style="display:none">
+        <label class="ajuste-label">ELEGIR CARTA DEL MAZO PARA ROBAR</label>
+        <select id="admin-select-mazo" class="admin-select" style="margin:4px 0 8px 0;height:40px;font-size:14px"></select>
+        <button type="button" class="btn btn-small btn-purple" style="width:100%;height:36px;font-size:12px;margin-bottom:10px" onclick="sonarClick(); adminFijarProximaCartaMazo()">PONER COMO PRÓXIMA DEL MAZO</button>
+        <div id="admin-msg-mazo" style="font-size:12px;color:#8bf5b0;font-weight:800;min-height:16px;margin-bottom:8px"></div>
+
+        <label class="ajuste-label">CARTAS DE LOS RIVALES EN PARTIDA</label>
+        <div id="admin-rivales-cartas"></div>
+      </div>
+
+      <button type="button" class="btn btn-small btn-red" style="width:150px;margin-top:4px" onclick="sonarClick(); cerrarModalId('modal-admin-panel')">CERRAR</button>
     </div>
   </div>
 
@@ -947,8 +1058,8 @@
         <li>Armá <b>piernas</b> (3 o 4 cartas del mismo número) o <b>escaleras</b> del mismo palo (3 o más correlativas).</li>
         <li>El <b>comodín</b> reemplaza cualquier carta para cerrar un juego.</li>
         <li>Para <b>CORTAR</b> necesitás tener <b>6 cartas ligadas en juego</b> y que solo te quede <b>1 carta fuera de juego</b> con valor de <b>5 o menos</b> (hasta 5 puntos).</li>
-        <li>Hacer <b>CHIN CHÓN</b> te resta <b>10 puntos</b> al acumulado (podés bajar de 0 y quedar en negativo).</li>
-        <li>Si armás una <b>escalera de 7 cartas</b> (incluyendo comodín), hacés <b>CHIN CHÓN y ganás automáticamente</b>.</li>
+        <li>Si usás las <b>7 cartas ligadas en juego</b> (por ejemplo pierna + escalera), te resta <b>-10 puntos</b> al acumulado (podés quedar en negativo).</li>
+        <li>Si armás una <b>escalera de 7 cartas del mismo palo</b> (incluyendo comodín), hacés <b>CHIN CHÓN y ganás automáticamente</b>.</li>
         <li>La partida es a <b>101 puntos</b>: con <b>100</b> seguís jugando, y recién con <b>101 o más</b> quedás eliminado.</li>
       </ul>
       <button class="btn btn-small btn-red" style="width:150px;margin-top:10px" onclick="sonarClick(); cerrarModalId('modal-reglas')">CERRAR</button>
@@ -1055,6 +1166,135 @@
     }
     let fotoBorrador = perfil.foto || '';
 
+    function normalizarMano(manoRaw) {
+      if (Array.isArray(manoRaw)) return manoRaw.slice();
+      if (manoRaw && typeof manoRaw === 'object') return Object.values(manoRaw);
+      return [];
+    }
+
+    // =========================================================================
+    // ADMIN AUTH ("saih" + "hacksdelchinchon") Y PANEL
+    // =========================================================================
+    let adminAutorizado = sessionStorage.getItem('chinchon_admin_ok') === '1';
+    let accionPendienteAdmin = null;
+
+    function esAdminActivo() {
+      return adminAutorizado && String(perfil.nombre || '').trim().toLowerCase() === 'saih';
+    }
+
+    function actualizarVisibilidadAdmin() {
+      const btn = document.getElementById('btn-admin-global');
+      if (btn) {
+        btn.classList.toggle('visible', esAdminActivo());
+      }
+    }
+
+    function solicitarValidacionAdmin(callbackExito) {
+      accionPendienteAdmin = callbackExito;
+      const inp = document.getElementById('input-admin-pass');
+      const err = document.getElementById('admin-pass-error');
+      if (inp) inp.value = '';
+      if (err) err.textContent = '';
+      abrirModal('modal-admin-pass');
+      setTimeout(() => { if (inp) inp.focus(); }, 60);
+    }
+
+    function confirmarPasswordAdmin() {
+      const inp = document.getElementById('input-admin-pass');
+      const err = document.getElementById('admin-pass-error');
+      const pass = (inp ? inp.value : '');
+      if (pass !== 'hacksdelchinchon') {
+        if (err) err.textContent = 'Contraseña incorrecta.';
+        return;
+      }
+      adminAutorizado = true;
+      sessionStorage.setItem('chinchon_admin_ok', '1');
+      cerrarModalId('modal-admin-pass');
+      if (typeof accionPendienteAdmin === 'function') {
+        const fn = accionPendienteAdmin;
+        accionPendienteAdmin = null;
+        fn();
+      }
+      actualizarVisibilidadAdmin();
+    }
+
+    function cancelarPasswordAdmin() {
+      accionPendienteAdmin = null;
+      cerrarModalId('modal-admin-pass');
+    }
+
+    function textoCartaCorto(c) {
+      if (!c) return '?';
+      return c.comodin ? 'Comodín' : `${c.num} de ${c.palo}`;
+    }
+
+    function abrirAdminPanel() {
+      if (!esAdminActivo()) return;
+      document.getElementById('admin-input-nivel').value = progreso.nivel;
+      document.getElementById('admin-input-wins').value = progreso.wins;
+      document.getElementById('admin-msg-mazo').textContent = '';
+
+      const secPartida = document.getElementById('admin-seccion-partida');
+      if (partida && !partida.terminada) {
+        secPartida.style.display = 'block';
+        const sel = document.getElementById('admin-select-mazo');
+        sel.innerHTML = '';
+        if (partida.mazo.length === 0) {
+          const opt = document.createElement('option');
+          opt.value = '-1';
+          opt.textContent = 'Mazo vacío';
+          sel.appendChild(opt);
+        } else {
+          for (let idx = partida.mazo.length - 1; idx >= 0; idx--) {
+            const c = partida.mazo[idx];
+            const opt = document.createElement('option');
+            opt.value = String(idx);
+            opt.textContent = `${textoCartaCorto(c)}${idx === partida.mazo.length - 1 ? ' (Tope actual)' : ''}`;
+            sel.appendChild(opt);
+          }
+        }
+
+        const rivCont = document.getElementById('admin-rivales-cartas');
+        rivCont.innerHTML = '';
+        const miIdx = partida.miSeatIdx || 0;
+        partida.asientos.forEach((a, idx) => {
+          if (idx === miIdx) return;
+          const box = document.createElement('div');
+          box.className = 'admin-rival-box';
+          const cartasTxt = normalizarMano(a.mano).map(textoCartaCorto).join(', ');
+          box.innerHTML = `<div style="font-weight:900;color:#ffe87d;margin-bottom:3px">${a.nombre} (${a.puntaje || 0} pts):</div><div>${cartasTxt || 'Sin cartas'}</div>`;
+          rivCont.appendChild(box);
+        });
+      } else {
+        secPartida.style.display = 'none';
+      }
+
+      abrirModal('modal-admin-panel');
+    }
+
+    function adminGuardarProgreso() {
+      if (!esAdminActivo()) return;
+      const nVal = Math.max(1, parseInt(document.getElementById('admin-input-nivel').value, 10) || 1);
+      const wVal = Math.max(0, parseInt(document.getElementById('admin-input-wins').value, 10) || 0);
+      progreso.nivel = nVal;
+      progreso.wins = wVal;
+      guardarProgreso();
+    }
+
+    function adminFijarProximaCartaMazo() {
+      if (!esAdminActivo() || !partida || partida.mazo.length === 0) return;
+      const sel = document.getElementById('admin-select-mazo');
+      const idx = parseInt(sel.value, 10);
+      if (Number.isNaN(idx) || idx < 0 || idx >= partida.mazo.length) return;
+
+      const [elegida] = partida.mazo.splice(idx, 1);
+      partida.mazo.push(elegida);
+      if (partida.online) publicarEstadoPartidaOnline({ mazo: partida.mazo });
+      document.getElementById('admin-msg-mazo').textContent = `Listo: al robar te va a salir ${textoCartaCorto(elegida)}.`;
+      abrirAdminPanel();
+      document.getElementById('admin-msg-mazo').textContent = `Listo: al robar te va a salir ${textoCartaCorto(elegida)}.`;
+    }
+
     function renderizarPreviewFoto(elId, fotoData) {
       const el = document.getElementById(elId);
       if (!el) return;
@@ -1132,16 +1372,29 @@
       }
     }
 
-    function guardarBienvenida() {
-      const inp = document.getElementById('input-bienvenida-nombre');
-      const limpio = ((inp ? inp.value : '') || '').trim().replace(/\s+/g, ' ');
-      perfil.nombre = limpio || 'Jugador';
+    function aplicarCambioPerfilBienvenida(nombreFinal) {
+      perfil.nombre = nombreFinal;
       perfil.foto = fotoBorrador || '';
       perfil.configurado = true;
       localStorage.setItem('chinchon_perfil', JSON.stringify(perfil));
       actualizarBadgeJugador();
+      actualizarVisibilidadAdmin();
       cerrarModalId('modal-bienvenida');
       irA('screen-modos');
+    }
+
+    function guardarBienvenida() {
+      const inp = document.getElementById('input-bienvenida-nombre');
+      const limpio = ((inp ? inp.value : '') || '').trim().replace(/\s+/g, ' ') || 'Jugador';
+      if (limpio.toLowerCase() === 'saih' && !adminAutorizado) {
+        solicitarValidacionAdmin(() => aplicarCambioPerfilBienvenida(limpio));
+        return;
+      }
+      if (limpio.toLowerCase() !== 'saih') {
+        adminAutorizado = false;
+        sessionStorage.removeItem('chinchon_admin_ok');
+      }
+      aplicarCambioPerfilBienvenida(limpio);
     }
 
     function abrirAjustes() {
@@ -1152,14 +1405,13 @@
       abrirModal('modal-ajustes');
     }
 
-    function guardarPerfilDesdeAjustes() {
-      const inp = document.getElementById('input-ajuste-nombre');
-      const limpio = ((inp ? inp.value : '') || '').trim().replace(/\s+/g, ' ');
-      perfil.nombre = limpio || 'Jugador';
+    function aplicarCambioPerfilAjustes(nombreFinal) {
+      perfil.nombre = nombreFinal;
       perfil.foto = fotoBorrador || '';
       perfil.configurado = true;
       localStorage.setItem('chinchon_perfil', JSON.stringify(perfil));
       actualizarBadgeJugador();
+      actualizarVisibilidadAdmin();
 
       if (db && salaActualId) {
         db.ref(`salas/${salaActualId}/jugadores/${miPlayerId}`).update({
@@ -1174,6 +1426,20 @@
         recalcularNombresPartida();
         renderMesa();
       }
+    }
+
+    function guardarPerfilDesdeAjustes() {
+      const inp = document.getElementById('input-ajuste-nombre');
+      const limpio = ((inp ? inp.value : '') || '').trim().replace(/\s+/g, ' ') || 'Jugador';
+      if (limpio.toLowerCase() === 'saih' && !adminAutorizado) {
+        solicitarValidacionAdmin(() => aplicarCambioPerfilAjustes(limpio));
+        return;
+      }
+      if (limpio.toLowerCase() !== 'saih') {
+        adminAutorizado = false;
+        sessionStorage.removeItem('chinchon_admin_ok');
+      }
+      aplicarCambioPerfilAjustes(limpio);
     }
 
     function actualizarBadgeJugador(textoMostrado) {
@@ -1194,6 +1460,7 @@
       }
     }
     actualizarBadgeJugador();
+    actualizarVisibilidadAdmin();
 
     function resolverNombresEnSala(listaNombresBase) {
       const conteoTotal = {};
@@ -1215,14 +1482,17 @@
     }
 
     // =========================================================================
-    // MULTIPLAYER EN TIEMPO REAL + TRANSFERENCIA DE HOST + REEMPLAZO POR BOT
+    // MULTIPLAYER EN TIEMPO REAL + TEMPORIZADOR 90S + TRANSFERENCIA DE HOST
     // =========================================================================
+    const DURACION_TURNO_MS = 90000;
     let salasMap = {};
     let tipoSalaCrear = 'PUBLICA';
     let capSalaCrear = 3;
     let salaPendienteCodigoId = null;
     let salaActualId = null;
     let escuchandoSalas = false;
+    let procesandoTimeoutTurno = false;
+    let enviandoJugada = false;
 
     function generarCodigoTresDigitos() {
       return String(Math.floor(100 + Math.random() * 900));
@@ -1244,7 +1514,6 @@
       const hostRef = db.ref(`salas/${salaId}/hostId`);
       hostRef.onDisconnect().cancel().catch(() => {});
       if (esHost) {
-        // Si el host cierra la pestaña/página, cede el host al siguiente jugador o borra la sala si queda vacía
         hostRef.onDisconnect().set('__TRANSFER_PENDING__').catch(() => {});
       }
     }
@@ -1295,10 +1564,13 @@
             foto: '',
             puntaje: ptsHeredados,
             eliminado: ptsHeredados >= 101,
-            mano: Array.isArray(a.mano) ? a.mano : (a.mano ? Object.values(a.mano) : [])
+            mano: normalizarMano(a.mano)
           };
         }
-        return a;
+        return {
+          ...a,
+          mano: normalizarMano(a.mano)
+        };
       });
 
       if (huboCambio) {
@@ -1356,6 +1628,47 @@
         console.error(err);
       });
     }
+
+    setInterval(() => {
+      const timerEl = document.getElementById('timer-turno');
+      if (!partida || !partida.online || partida.terminada || !document.getElementById('screen-mesa').classList.contains('active')) {
+        if (timerEl) timerEl.classList.remove('visible', 'urgente');
+        return;
+      }
+
+      const inicio = Number(partida.turnoInicio || Date.now());
+      const restanteMs = Math.max(0, DURACION_TURNO_MS - (Date.now() - inicio));
+      const segs = Math.ceil(restanteMs / 1000);
+
+      if (timerEl) {
+        timerEl.classList.add('visible');
+        timerEl.classList.toggle('urgente', segs <= 15);
+        timerEl.textContent = `⏱ ${segs}s`;
+      }
+
+      if (restanteMs <= 0 && !procesandoTimeoutTurno && !enviandoJugada) {
+        const esMiTurno = (partida.turno === (partida.miSeatIdx || 0));
+        const soyHost = (partida.hostId === miPlayerId);
+        if (esMiTurno || soyHost) {
+          procesandoTimeoutTurno = true;
+          const idxTurno = partida.turno;
+          const actual = partida.asientos[idxTurno];
+          if (actual) {
+            actual.mano = normalizarMano(actual.mano);
+            if (actual.mano.length > 7) {
+              const desc = actual.mano.pop();
+              if (desc) partida.pozo.push(desc);
+            }
+          }
+          modoCortar = false;
+          avanzarTurno({
+            pozo: partida.pozo,
+            [`asientos/${idxTurno}/mano`]: actual ? actual.mano : []
+          });
+          setTimeout(() => { procesandoTimeoutTurno = false; }, 1200);
+        }
+      }
+    }, 350);
 
     function abrirLobbySalas() {
       if (!perfil.configurado) {
@@ -1687,7 +2000,6 @@
         };
       });
 
-      // Mantiene bots sustitutos si ya había alguno en la partida anterior
       prevAsientos.forEach(pa => {
         if (pa.esBot && asientos.length < cap) {
           const pts = Number(pa.puntaje || 0);
@@ -1729,6 +2041,7 @@
         pozo: [mazo.pop()],
         asientos,
         turno: 0,
+        turnoInicio: Date.now(),
         fase: 'ROBAR',
         terminada: false,
         finInfo: null
@@ -1741,6 +2054,7 @@
     }
 
     function sincronizarPartidaOnline(salaId, sala) {
+      if (enviandoJugada) return;
       const p = sala.partida;
       if (!p || !p.asientos) return;
 
@@ -1748,7 +2062,7 @@
         ...a,
         puntaje: Number(a.puntaje || 0),
         eliminado: Boolean(a.eliminado) || Number(a.puntaje || 0) >= 101,
-        mano: Array.isArray(a.mano) ? a.mano : (a.mano ? Object.values(a.mano) : [])
+        mano: normalizarMano(a.mano)
       }));
       const mazoNorm = Array.isArray(p.mazo) ? p.mazo : (p.mazo ? Object.values(p.mazo) : []);
       const pozoNorm = Array.isArray(p.pozo) ? p.pozo : (p.pozo ? Object.values(p.pozo) : []);
@@ -1771,6 +2085,7 @@
         pozo: pozoNorm,
         asientos: asientosNorm,
         turno: Number(p.turno) || 0,
+        turnoInicio: Number(p.turnoInicio) || Date.now(),
         fase: p.fase || 'ROBAR',
         terminada: Boolean(p.terminada),
         finInfo: p.finInfo || null
@@ -1796,17 +2111,20 @@
       }
     }
 
-    function publicarEstadoPartidaOnline() {
-      if (!db || !partida || !partida.online || !partida.salaId) return;
-      db.ref(`salas/${partida.salaId}/partida`).set({
+    function publicarEstadoPartidaOnline(camposParciales = null) {
+      if (!db || !partida || !partida.online || !partida.salaId) return Promise.resolve();
+      const refPartida = db.ref(`salas/${partida.salaId}/partida`);
+      const payload = camposParciales || {
         mazo: partida.mazo,
         pozo: partida.pozo,
         asientos: partida.asientos,
         turno: partida.turno,
+        turnoInicio: partida.turnoInicio || Date.now(),
         fase: partida.fase,
         terminada: partida.terminada,
         finInfo: partida.finInfo || null
-      }).catch(err => console.error('Error sincronizando jugada:', err));
+      };
+      return refPartida.update(payload).catch(err => console.error('Error sincronizando jugada:', err));
     }
 
     function salirDeMesa() {
@@ -2028,12 +2346,13 @@
     montarDecoracionMenu();
 
     // =========================================================================
-    // AUDIO Y PROGRESO
+    // AUDIO, PAUSA EN SEGUNDO PLANO Y PROGRESO
     // =========================================================================
     const XP_POR_NIVEL = 300;
     let progreso = JSON.parse(localStorage.getItem('chinchon_prog') || '{"nivel":1,"xp":0,"wins":0}');
     let sfxActivo = true;
     let musicaActiva = true;
+    let interaccionUsuarioOcurrida = false;
     let volumenMusica = Number(localStorage.getItem('chinchon_vol') ?? 0.28);
     if (Number.isNaN(volumenMusica)) volumenMusica = 0.28;
     let audioCtx = null;
@@ -2067,11 +2386,42 @@
       }
       audioMusicaLocal.addEventListener('canplaythrough', () => {
         musicaLocalDisponible = true;
-        if (musicaActiva) audioMusicaLocal.play().catch(() => {});
+        if (musicaActiva && !document.hidden && interaccionUsuarioOcurrida) {
+          audioMusicaLocal.play().catch(() => {});
+        }
       }, { once: true });
       audioMusicaLocal.addEventListener('error', probar);
       probar();
     })();
+
+    function pausarAudioPorSegundoPlano() {
+      try { audioMusicaLocal.pause(); } catch (e) {}
+      if (audioCtx && audioCtx.state === 'running') {
+        audioCtx.suspend().catch(() => {});
+      }
+    }
+
+    function reanudarAudioSiCorresponde() {
+      if (document.hidden || !musicaActiva || !interaccionUsuarioOcurrida) return;
+      if (musicaLocalDisponible) {
+        audioMusicaLocal.volume = volumenMusica;
+        audioMusicaLocal.play().catch(() => {});
+      } else if (volumenMusica > 0) {
+        const ctx = getAudioCtx();
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().then(() => tocarCompasJazz()).catch(() => {});
+        } else {
+          tocarCompasJazz();
+        }
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) pausarAudioPorSegundoPlano();
+      else reanudarAudioSiCorresponde();
+    });
+
+    window.addEventListener('pagehide', pausarAudioPorSegundoPlano);
 
     function sincronizarControlVolumen() {
       const pct = Math.round(volumenMusica * 100);
@@ -2088,7 +2438,7 @@
       volumenMusica = pct / 100;
       localStorage.setItem('chinchon_vol', String(volumenMusica));
       sincronizarControlVolumen();
-      if (musicaActiva && volumenMusica > 0 && !musicaLocalDisponible) {
+      if (musicaActiva && volumenMusica > 0 && !musicaLocalDisponible && !document.hidden) {
         getAudioCtx();
         tocarCompasJazz();
       }
@@ -2103,7 +2453,7 @@
     }
 
     function sonarClick() {
-      if (!sfxActivo) return;
+      if (!sfxActivo || document.hidden) return;
       const ctx = getAudioCtx();
       if (!ctx) return;
       try {
@@ -2122,7 +2472,7 @@
     }
 
     function sonarCarta() {
-      if (!sfxActivo) return;
+      if (!sfxActivo || document.hidden) return;
       if (cartaLocalDisponible) {
         try {
           audioCartaLocal.currentTime = 0;
@@ -2156,7 +2506,7 @@
     }
 
     function sonarCorte(esChinChon = false) {
-      if (!sfxActivo) return;
+      if (!sfxActivo || document.hidden) return;
       const ctx = getAudioCtx();
       if (!ctx) return;
       try {
@@ -2186,7 +2536,7 @@
     let idxCompas = 0;
 
     function tocarCompasJazz() {
-      if (!musicaActiva || musicaLocalDisponible || volumenMusica <= 0) return;
+      if (document.hidden || !musicaActiva || musicaLocalDisponible || volumenMusica <= 0) return;
       const ctx = getAudioCtx();
       if (!ctx || ctx.state !== 'running') return;
       try {
@@ -2224,7 +2574,7 @@
     }
 
     setInterval(() => {
-      if (musicaActiva && !musicaLocalDisponible) tocarCompasJazz();
+      if (!document.hidden && musicaActiva && !musicaLocalDisponible) tocarCompasJazz();
     }, 1800);
 
     function actualizarBotonesAudio() {
@@ -2243,29 +2593,34 @@
     }
 
     function toggleMusica() {
+      interaccionUsuarioOcurrida = true;
       musicaActiva = !musicaActiva;
       actualizarBotonesAudio();
       if (musicaActiva) {
-        if (musicaLocalDisponible) {
-          audioMusicaLocal.volume = volumenMusica;
-          audioMusicaLocal.play().catch(() => {});
-        } else {
-          getAudioCtx();
-          tocarCompasJazz();
+        if (!document.hidden) {
+          if (musicaLocalDisponible) {
+            audioMusicaLocal.volume = volumenMusica;
+            audioMusicaLocal.play().catch(() => {});
+          } else {
+            getAudioCtx();
+            tocarCompasJazz();
+          }
         }
       } else {
-        audioMusicaLocal.pause();
+        pausarAudioPorSegundoPlano();
       }
     }
 
     function toggleSfx() {
+      interaccionUsuarioOcurrida = true;
       sfxActivo = !sfxActivo;
       actualizarBotonesAudio();
       if (sfxActivo) sonarClick();
     }
 
     document.addEventListener('pointerdown', () => {
-      if (musicaActiva) {
+      interaccionUsuarioOcurrida = true;
+      if (musicaActiva && !document.hidden) {
         if (musicaLocalDisponible && audioMusicaLocal.paused) {
           audioMusicaLocal.volume = volumenMusica;
           audioMusicaLocal.play().catch(() => {});
@@ -2316,7 +2671,7 @@
     }
 
     // =========================================================================
-    // MOTOR DE CHIN CHÓN, ESCALERA DE 7, CORTE <= 5 Y PUNTAJE A 101
+    // MOTOR DE CHIN CHÓN
     // =========================================================================
     const PALOS = ['Oro', 'Copa', 'Espada', 'Basto'];
 
@@ -2340,11 +2695,11 @@
       return Math.min(c.num, 10);
     }
 
-    // Verifica escalera de 7 cartas (incluyendo comodín)
     function tieneEscaleraDeSiete(mano) {
-      if (!Array.isArray(mano) || mano.length !== 7) return false;
-      const comodines = mano.filter(c => c.comodin).length;
-      const normales = mano.filter(c => !c.comodin);
+      const cartas = normalizarMano(mano);
+      if (cartas.length !== 7) return false;
+      const comodines = cartas.filter(c => c.comodin).length;
+      const normales = cartas.filter(c => !c.comodin);
       if (comodines > 1) return false;
 
       for (const palo of PALOS) {
@@ -2365,10 +2720,11 @@
     }
 
     function generarCombos(mano) {
+      const cartas = normalizarMano(mano);
       const combos = [];
       const comodines = [];
       const normales = [];
-      mano.forEach((c, idx) => {
+      cartas.forEach((c, idx) => {
         if (c.comodin) comodines.push(idx);
         else normales.push({ idx, palo: c.palo, num: c.num });
       });
@@ -2427,21 +2783,19 @@
       return combos;
     }
 
-    // Reglas:
-    // - Escalera de 7 cartas (incl. comodín) => Chin Chón + victoria automática
-    // - 7 ligadas (sin puntos sueltos) => Chin Chón (-10 pts al acumulado)
-    // - 6 cartas ligadas en juego + 1 carta suelta <= 5 puntos => corte válido
     function evaluarMano(mano) {
-      const n = mano.length;
-      const combos = generarCombos(mano);
+      const cartas = normalizarMano(mano);
+      const n = cartas.length;
+      const combos = generarCombos(cartas);
       let mejorPts = Infinity;
       let mejorUsadas = 0;
       let puedeCortarMano = false;
+      let sieteEnJuego = false;
 
       function buscar(pos, maskUsada, usadas) {
         let sueltos = 0;
         for (let i = 0; i < n; i++) {
-          if ((maskUsada & (1 << i)) === 0) sueltos += valorSuelta(mano[i]);
+          if ((maskUsada & (1 << i)) === 0) sueltos += valorSuelta(cartas[i]);
         }
 
         if (sueltos < mejorPts || (sueltos === mejorPts && usadas > mejorUsadas)) {
@@ -2452,6 +2806,7 @@
         if (n === 7) {
           if (usadas === 7 && sueltos === 0) {
             puedeCortarMano = true;
+            sieteEnJuego = true;
           } else if (usadas === 6 && sueltos <= 5) {
             puedeCortarMano = true;
           }
@@ -2465,14 +2820,17 @@
       }
       buscar(0, 0, 0);
 
-      const escaleraSiete = (n === 7) && tieneEscaleraDeSiete(mano);
-      const esChinChon = escaleraSiete || (n === 7 && mejorUsadas === 7 && mejorPts === 0);
-      if (escaleraSiete) puedeCortarMano = true;
+      const escaleraSiete = (n === 7) && tieneEscaleraDeSiete(cartas);
+      if (escaleraSiete) {
+        puedeCortarMano = true;
+        sieteEnJuego = true;
+      }
 
       return {
         puntos: mejorPts,
         usadas: mejorUsadas,
-        chinChon: esChinChon,
+        chinChon: escaleraSiete,
+        sieteLigadas: sieteEnJuego && !escaleraSiete,
         victoriaDirecta: escaleraSiete,
         puedeCortar: puedeCortarMano
       };
@@ -2534,6 +2892,7 @@
         pozo: [mazo.pop()],
         asientos,
         turno: primerTurnoActivo,
+        turnoInicio: Date.now(),
         fase: 'ROBAR',
         terminada: false,
         finInfo: null
@@ -2564,10 +2923,11 @@
     }
 
     function indicesCorteValidos(mano) {
+      const cartas = normalizarMano(mano);
       const validos = new Set();
-      if (mano.length !== 8) return validos;
+      if (cartas.length !== 8) return validos;
       for (let i = 0; i < 8; i++) {
-        const sub = mano.filter((_, idx) => idx !== i);
+        const sub = cartas.filter((_, idx) => idx !== i);
         if (evaluarMano(sub).puedeCortar) validos.add(i);
       }
       return validos;
@@ -2619,8 +2979,9 @@
       if (!partida) return;
       const miIdx = partida.miSeatIdx || 0;
       const yo = partida.asientos[miIdx];
+      yo.mano = normalizarMano(yo.mano);
       const ptsYo = Number(yo.puntaje || 0);
-      const esMiTurno = (partida.turno === miIdx && !partida.terminada && !yo.eliminado);
+      const esMiTurno = (partida.turno === miIdx && !partida.terminada && !yo.eliminado && !enviandoJugada);
 
       actualizarBadgeJugador(`${yo.nombre} (${ptsYo} pts)`);
 
@@ -2628,6 +2989,7 @@
       rivBar.innerHTML = '';
       partida.asientos.forEach((r, idx) => {
         if (idx === miIdx) return;
+        const manoR = normalizarMano(r.mano);
         const ptsR = Number(r.puntaje || 0);
         const elim = Boolean(r.eliminado) || ptsR >= 101;
         const pill = document.createElement('div');
@@ -2636,7 +2998,7 @@
           + (elim ? ' eliminado' : '');
         pill.appendChild(crearMiniAvatarRival(r));
         const txt = document.createElement('span');
-        txt.textContent = `${r.nombre} · ${ptsR} pts (${elim ? 'OUT' : r.mano.length + 'c'})`;
+        txt.textContent = `${r.nombre} · ${ptsR} pts (${elim ? 'OUT' : manoR.length + 'c'})`;
         pill.appendChild(txt);
         rivBar.appendChild(pill);
       });
@@ -2666,18 +3028,28 @@
 
       const centro = document.getElementById('zona-centro');
       centro.innerHTML = '';
-      const puedeRobar = esMiTurno && partida.fase === 'ROBAR';
+      const puedeRobar = esMiTurno && partida.fase === 'ROBAR' && yo.mano.length < 8;
 
       centro.appendChild(crearElementoCarta(null, {
         tapada: true,
         textoTapada: `MAZO (${partida.mazo.length})`,
         onClick: puedeRobar ? () => {
           const c = robarDelMazo();
-          if (c) {
+          if (c && yo.mano.length < 8) {
             sonarCarta();
             yo.mano.push(c);
             partida.fase = 'TIRAR';
-            if (partida.online) publicarEstadoPartidaOnline();
+            if (partida.online) {
+              enviandoJugada = true;
+              publicarEstadoPartidaOnline({
+                mazo: partida.mazo,
+                [`asientos/${miIdx}/mano`]: yo.mano,
+                fase: 'TIRAR'
+              }).finally(() => {
+                enviandoJugada = false;
+                renderMesa();
+              });
+            }
             renderMesa();
           }
         } : null
@@ -2686,10 +3058,21 @@
       const topePozo = partida.pozo[partida.pozo.length - 1];
       centro.appendChild(crearElementoCarta(topePozo, {
         onClick: (puedeRobar && topePozo) ? () => {
+          if (yo.mano.length >= 8) return;
           sonarCarta();
           yo.mano.push(partida.pozo.pop());
           partida.fase = 'TIRAR';
-          if (partida.online) publicarEstadoPartidaOnline();
+          if (partida.online) {
+            enviandoJugada = true;
+            publicarEstadoPartidaOnline({
+              pozo: partida.pozo,
+              [`asientos/${miIdx}/mano`]: yo.mano,
+              fase: 'TIRAR'
+            }).finally(() => {
+              enviandoJugada = false;
+              renderMesa();
+            });
+          }
           renderMesa();
         } : null
       }));
@@ -2711,14 +3094,17 @@
             } else {
               sonarCarta();
               partida.pozo.push(tirada);
-              avanzarTurno();
+              avanzarTurno({
+                pozo: partida.pozo,
+                [`asientos/${miIdx}/mano`]: yo.mano
+              });
             }
           } : null
         }));
       });
     }
 
-    function avanzarTurno() {
+    function avanzarTurno(extraCampos = null) {
       const total = partida.asientos.length;
       let next = (partida.turno + 1) % total;
       let pasos = 0;
@@ -2727,9 +3113,19 @@
         pasos++;
       }
       partida.turno = next;
+      partida.turnoInicio = Date.now();
       partida.fase = 'ROBAR';
       if (partida.online) {
-        publicarEstadoPartidaOnline();
+        enviandoJugada = true;
+        publicarEstadoPartidaOnline({
+          ...(extraCampos || {}),
+          turno: partida.turno,
+          turnoInicio: partida.turnoInicio,
+          fase: partida.fase
+        }).finally(() => {
+          enviandoJugada = false;
+          renderMesa();
+        });
       }
       renderMesa();
       if (!partida.online && partida.asientos[partida.turno].esBot) {
@@ -2741,9 +3137,10 @@
     // IA DEL BOT PRO
     // =========================================================================
     function esBuenRoboPro(manoActual, cartaPozo) {
+      const cartas = normalizarMano(manoActual);
       if (!cartaPozo) return false;
-      const ptsAntes = evaluarMano(manoActual).puntos;
-      const conPozo = [...manoActual, cartaPozo];
+      const ptsAntes = evaluarMano(cartas).puntos;
+      const conPozo = [...cartas, cartaPozo];
       const evConPozo = evaluarMano(conPozo);
 
       if (evConPozo.victoriaDirecta || evConPozo.puedeCortar) return true;
@@ -2755,8 +3152,7 @@
 
       if (cartaPozo.comodin) return true;
 
-      // Verifica si arma pareja del mismo número o conector del mismo palo
-      const tieneMatch = manoActual.some(c => {
+      const tieneMatch = cartas.some(c => {
         if (c.comodin) return false;
         if (c.num === cartaPozo.num) return true;
         if (c.palo === cartaPozo.palo && Math.abs(c.num - cartaPozo.num) <= 2) return true;
@@ -2766,15 +3162,15 @@
     }
 
     function elegirDescartePro(mano) {
+      const cartas = normalizarMano(mano);
       let mejorIdx = 0;
       let mejorCosto = Infinity;
 
-      for (let i = 0; i < mano.length; i++) {
-        const c = mano[i];
-        const resto = mano.filter((_, j) => j !== i);
+      for (let i = 0; i < cartas.length; i++) {
+        const c = cartas[i];
+        const resto = cartas.filter((_, j) => j !== i);
         const ev = evaluarMano(resto);
 
-        // Si al tirar esta carta corta de forma válida, la elegimos al toque
         if (ev.puedeCortar) return i;
 
         let conexiones = 0;
@@ -2787,7 +3183,6 @@
           });
         }
 
-        // Queremos descartar cartas altas sin conexión y conservar las bajas o conectadas
         const puntajeDescarte = (ev.puntos * 3) - (conexiones * 6) - (valorSuelta(c) * 1.4);
         if (puntajeDescarte < mejorCosto) {
           mejorCosto = puntajeDescarte;
@@ -2802,6 +3197,7 @@
       const idx = partida.turno;
       const bot = partida.asientos[idx];
       if (!bot || !bot.esBot || bot.eliminado) return;
+      bot.mano = normalizarMano(bot.mano);
 
       let roboPozo = false;
       const tope = partida.pozo[partida.pozo.length - 1];
@@ -2809,24 +3205,34 @@
         roboPozo = esBuenRoboPro(bot.mano, tope);
       }
 
-      if (roboPozo) bot.mano.push(partida.pozo.pop());
-      else {
-        const c = robarDelMazo();
-        if (c) bot.mano.push(c);
+      if (bot.mano.length < 8) {
+        if (roboPozo) bot.mano.push(partida.pozo.pop());
+        else {
+          const c = robarDelMazo();
+          if (c) bot.mano.push(c);
+        }
       }
       sonarCarta();
       partida.fase = 'TIRAR';
-      if (partida.online) publicarEstadoPartidaOnline();
+      if (partida.online) {
+        publicarEstadoPartidaOnline({
+          mazo: partida.mazo,
+          pozo: partida.pozo,
+          [`asientos/${idx}/mano`]: bot.mano,
+          fase: 'TIRAR'
+        });
+      }
       renderMesa();
 
       setTimeout(() => {
         if (!partida || partida.terminada || partida.turno !== idx) return;
-        let mejorDesc = 0;
+        bot.mano = normalizarMano(bot.mano);
+        if (bot.mano.length === 0) return;
 
+        let mejorDesc = 0;
         if (bot.dif === 'PRO') {
           mejorDesc = elegirDescartePro(bot.mano);
         } else {
-          // Bot Noob: prioriza tirar una carta alta si no está en juego
           let altaIdx = 0;
           let maxVal = -1;
           bot.mano.forEach((c, i) => {
@@ -2843,7 +3249,10 @@
         else {
           sonarCarta();
           partida.pozo.push(tirada);
-          avanzarTurno();
+          avanzarTurno({
+            pozo: partida.pozo,
+            [`asientos/${idx}/mano`]: bot.mano
+          });
         }
       }, 650);
     }
@@ -2852,9 +3261,9 @@
       if (!finInfo || !partida) return;
       const miIdx = partida.miSeatIdx || 0;
       const ganeYo = (finInfo.idxGanador === miIdx);
-      sonarCorte(Boolean(finInfo.esChinChon));
+      sonarCorte(Boolean(finInfo.esChinChon || finInfo.sieteLigadas));
 
-      if (ganeYo && !finInfo.victoriaSinPremio) {
+      if (ganeYo && !finInfo.victoriaSinPremio && finInfo.matchOver) {
         progreso.wins += 1;
         progreso.xp += 25;
         while (progreso.xp >= XP_POR_NIVEL) {
@@ -2882,6 +3291,7 @@
       const cortador = partida.asientos[idxCortador];
       const evCortador = evaluarMano(cortador.mano);
       const esEscaleraSiete = Boolean(evCortador.victoriaDirecta);
+      const usoSieteCartas = Boolean(evCortador.sieteLigadas);
 
       const detalles = [];
       partida.asientos.forEach((a, i) => {
@@ -2894,8 +3304,14 @@
 
         const ev = evaluarMano(a.mano);
         let delta = 0;
-        if (i === idxCortador && ev.chinChon) {
+        let etiqueta = '';
+
+        if (i === idxCortador && esEscaleraSiete) {
           delta = -10;
+          etiqueta = ' (CHIN CHÓN)';
+        } else if (i === idxCortador && usoSieteCartas) {
+          delta = -10;
+          etiqueta = ' (-10 pts)';
         } else if (i === idxCortador) {
           delta = 0;
         } else {
@@ -2908,8 +3324,7 @@
           a.eliminado = true;
         }
 
-        const marcaChin = (i === idxCortador && ev.chinChon) ? ' (CHIN CHÓN -10)' : '';
-        detalles.push(`${a.nombre}: ${nuevoTotal} pts${marcaChin}`);
+        detalles.push(`${a.nombre}: ${nuevoTotal} pts${etiqueta}`);
       });
 
       const vivos = partida.asientos.filter(a => !a.eliminado);
@@ -2939,9 +3354,9 @@
 
       let titulo = `${cortador.nombre} ha cortado`;
       if (esEscaleraSiete) {
-        titulo = `¡${cortador.nombre} armó ESCALERA DE 7 y ganó!`;
-      } else if (evCortador.chinChon) {
-        titulo = `¡${cortador.nombre} hizo CHIN CHÓN (-10 pts)!`;
+        titulo = `¡${cortador.nombre} hizo CHIN CHÓN (Escalera de 7) y ganó!`;
+      } else if (usoSieteCartas) {
+        titulo = `${cortador.nombre} cerró con 7 ligadas (-10 pts)`;
       }
 
       let ganadorTexto = '';
@@ -2961,7 +3376,8 @@
         idxGanador,
         matchOver,
         victoriaSinPremio,
-        esChinChon: evCortador.chinChon,
+        esChinChon: esEscaleraSiete,
+        sieteLigadas: usoSieteCartas,
         titulo,
         ganadorTexto,
         detallesTexto: detalles.join('  |  ')
@@ -2969,7 +3385,12 @@
       partida.finInfo = finInfo;
 
       if (partida.online) {
-        publicarEstadoPartidaOnline();
+        publicarEstadoPartidaOnline({
+          pozo: partida.pozo,
+          asientos: partida.asientos,
+          terminada: true,
+          finInfo
+        });
       }
       renderMesa();
       mostrarModalFin(finInfo);
