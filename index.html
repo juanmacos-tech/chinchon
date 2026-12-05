@@ -401,7 +401,7 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      margin: 12px 0 16px 0;
+      margin: 12px 0 14px 0;
     }
 
     .sala-jugador-row {
@@ -749,6 +749,12 @@
       gap: 8px;
     }
 
+    .mesa-bottom-acciones {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .badge-yo {
       background: #10301e;
       border: 2px solid #73f09b;
@@ -791,6 +797,123 @@
 
     .btn-cortar.visible { display: inline-block; }
     .btn-cortar.cancelar { background: #d74637; }
+
+    .btn-chat-toggle {
+      padding: 9px 14px;
+      font-size: 12px;
+      background: #184e33;
+      border-color: #ffe87d;
+      border-radius: 10px;
+      position: relative;
+      display: none;
+    }
+
+    .btn-chat-toggle.visible { display: inline-flex; align-items: center; gap: 5px; }
+
+    .chat-badge {
+      background: #ff4d4d;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 900;
+      min-width: 17px;
+      height: 17px;
+      border-radius: 999px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+    }
+
+    .chat-badge.visible { display: inline-flex; }
+
+    .chat-panel {
+      position: fixed;
+      right: 12px;
+      bottom: 68px;
+      width: min(335px, 92vw);
+      max-height: 330px;
+      background: rgba(11, 29, 19, 0.97);
+      border: 2.5px solid var(--gold);
+      border-radius: 16px;
+      padding: 10px 12px;
+      z-index: 60;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+    }
+
+    .chat-panel.open { display: flex; }
+
+    .chat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--gold);
+    }
+
+    .chat-mensajes {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 215px;
+      padding-right: 2px;
+    }
+
+    .chat-msg {
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 10px;
+      padding: 6px 9px;
+      font-size: 12px;
+      text-align: left;
+      word-break: break-word;
+    }
+
+    .chat-msg.mio {
+      background: rgba(50, 194, 101, 0.22);
+      border: 1px solid rgba(115, 240, 155, 0.35);
+    }
+
+    .chat-msg-autor {
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--gold);
+      margin-bottom: 2px;
+    }
+
+    .chat-form {
+      display: flex;
+      gap: 6px;
+    }
+
+    .chat-input {
+      flex: 1;
+      height: 36px;
+      border-radius: 9px;
+      border: 1.5px solid rgba(255, 232, 125, 0.6);
+      background: #081910;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 0 10px;
+      outline: none;
+      user-select: text;
+    }
+
+    .lobby-chat-box {
+      background: rgba(8, 22, 14, 0.75);
+      border: 1.5px solid rgba(255, 232, 125, 0.3);
+      border-radius: 12px;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
 
     .admin-rival-box {
       background: rgba(8, 22, 14, 0.8);
@@ -902,8 +1025,26 @@
         <span id="yo-avatar-mesa" class="yo-avatar">🟢</span>
         <span id="yo-nombre-mesa">Jugador (0 pts)</span>
       </div>
-      <button id="btn-cortar" class="btn btn-cortar" onclick="sonarClick(); toggleCortar()">CORTAR</button>
+      <div class="mesa-bottom-acciones">
+        <button id="btn-chat-mesa" type="button" class="btn btn-chat-toggle" onclick="sonarClick(); toggleChatPanel()">
+          CHAT <span id="chat-badge" class="chat-badge">0</span>
+        </button>
+        <button id="btn-cortar" class="btn btn-cortar" onclick="sonarClick(); toggleCortar()">CORTAR</button>
+      </div>
     </div>
+  </div>
+
+  <!-- Panel flotante de chat multijugador -->
+  <div id="chat-panel" class="chat-panel">
+    <div class="chat-header">
+      <span>CHAT DE SALA</span>
+      <button type="button" class="btn btn-small btn-red" style="flex:none;height:24px;padding:0 8px;font-size:10px" onclick="sonarClick(); toggleChatPanel()">✕</button>
+    </div>
+    <div id="chat-mensajes" class="chat-mensajes"></div>
+    <form class="chat-form" onsubmit="enviarMensajeChat(event, 'chat-input')">
+      <input id="chat-input" class="chat-input" type="text" maxlength="140" placeholder="Escribí un mensaje..." autocomplete="off" />
+      <button type="submit" class="btn btn-small btn-green" style="flex:none;height:36px;padding:0 12px;font-size:11px">ENVIAR</button>
+    </form>
   </div>
 
   <!-- Modal contraseña Admin para nombre "saih" -->
@@ -1008,13 +1149,23 @@
     </div>
   </div>
 
-  <!-- Modal lista de jugadores dentro de la sala -->
+  <!-- Modal lista de jugadores y chat previo dentro de la sala -->
   <div id="modal-detalle-sala" class="modal-backdrop">
     <div class="modal-box">
       <h2 id="detalle-sala-titulo">SALA</h2>
       <div id="detalle-sala-meta" style="font-size:13px;font-weight:800;color:var(--gold);margin-bottom:8px"></div>
       <div id="detalle-sala-jugadores" class="sala-jugadores-lista"></div>
       <div id="detalle-sala-espera" style="font-size:12px;opacity:0.86;margin-bottom:10px"></div>
+
+      <div class="lobby-chat-box">
+        <div style="font-size:11px;font-weight:900;color:var(--gold);text-align:left">CHAT DE LA SALA</div>
+        <div id="lobby-chat-mensajes" class="chat-mensajes" style="max-height:125px"></div>
+        <form class="chat-form" onsubmit="enviarMensajeChat(event, 'lobby-chat-input')">
+          <input id="lobby-chat-input" class="chat-input" type="text" maxlength="140" placeholder="Saludá o avisá..." autocomplete="off" />
+          <button type="submit" class="btn btn-small btn-green" style="flex:none;height:36px;padding:0 12px;font-size:11px">ENVIAR</button>
+        </form>
+      </div>
+
       <div style="display:flex;gap:10px;justify-content:center">
         <button id="btn-empezar-sala" type="button" class="btn btn-small btn-green" style="height:42px;font-size:13px" onclick="sonarClick(); empezarPartidaDesdeSala()">EMPEZAR PARTIDA</button>
         <button type="button" class="btn btn-small btn-red" style="height:42px;font-size:13px" onclick="sonarClick(); salirDeSalaLobby()">SALIR</button>
@@ -1482,6 +1633,149 @@
     }
 
     // =========================================================================
+    // CHAT MULTIJUGADOR EN TIEMPO REAL
+    // =========================================================================
+    let chatAbierto = false;
+    let mensajesNoLeidos = 0;
+    let chatSalaId = null;
+    let chatRef = null;
+    let mensajesChatCache = [];
+
+    function actualizarVisibilidadChatMesa() {
+      const btnChat = document.getElementById('btn-chat-mesa');
+      const panel = document.getElementById('chat-panel');
+      const esOnline = Boolean(partida && partida.online && salaActualId);
+      if (btnChat) {
+        btnChat.classList.toggle('visible', esOnline);
+      }
+      if (!esOnline) {
+        chatAbierto = false;
+        if (panel) panel.classList.remove('open');
+      }
+    }
+
+    function actualizarBadgeChat() {
+      const badge = document.getElementById('chat-badge');
+      if (!badge) return;
+      badge.textContent = String(mensajesNoLeidos);
+      badge.classList.toggle('visible', mensajesNoLeidos > 0 && !chatAbierto);
+    }
+
+    function toggleChatPanel() {
+      const panel = document.getElementById('chat-panel');
+      if (!panel) return;
+      chatAbierto = !chatAbierto;
+      panel.classList.toggle('open', chatAbierto);
+      if (chatAbierto) {
+        mensajesNoLeidos = 0;
+        actualizarBadgeChat();
+        renderizarMensajesEnContenedor('chat-mensajes');
+        setTimeout(() => {
+          const inp = document.getElementById('chat-input');
+          if (inp) inp.focus();
+        }, 50);
+      }
+    }
+
+    function renderizarMensajesEnContenedor(contId) {
+      const cont = document.getElementById(contId);
+      if (!cont) return;
+      cont.innerHTML = '';
+      mensajesChatCache.forEach(m => {
+        const div = document.createElement('div');
+        div.className = 'chat-msg' + (m.pid === miPlayerId ? ' mio' : '');
+
+        const autor = document.createElement('div');
+        autor.className = 'chat-msg-autor';
+        autor.textContent = m.nombre || 'Jugador';
+
+        const cuerpo = document.createElement('div');
+        cuerpo.textContent = String(m.texto || '');
+
+        div.appendChild(autor);
+        div.appendChild(cuerpo);
+        cont.appendChild(div);
+      });
+      cont.scrollTop = cont.scrollHeight;
+    }
+
+    function renderizarTodosLosChats() {
+      renderizarMensajesEnContenedor('chat-mensajes');
+      renderizarMensajesEnContenedor('lobby-chat-mensajes');
+    }
+
+    function desconectarChatSala() {
+      if (chatRef) {
+        chatRef.off();
+        chatRef = null;
+      }
+      chatSalaId = null;
+      mensajesChatCache = [];
+      mensajesNoLeidos = 0;
+      actualizarBadgeChat();
+      renderizarTodosLosChats();
+    }
+
+    function suscribirChatSala(salaId) {
+      if (!db || !salaId) {
+        desconectarChatSala();
+        return;
+      }
+      if (chatSalaId === salaId && chatRef) {
+        renderizarTodosLosChats();
+        return;
+      }
+      desconectarChatSala();
+      chatSalaId = salaId;
+
+      let inicialCargado = false;
+      chatRef = db.ref(`salas/${salaId}/chat`).limitToLast(50);
+
+      chatRef.once('value', snap => {
+        const val = snap.val() || {};
+        mensajesChatCache = Object.values(val);
+        inicialCargado = true;
+        renderizarTodosLosChats();
+      }).catch(() => { inicialCargado = true; });
+
+      chatRef.on('child_added', snap => {
+        if (!inicialCargado) return;
+        const m = snap.val();
+        if (!m) return;
+        mensajesChatCache.push(m);
+        if (mensajesChatCache.length > 50) mensajesChatCache.shift();
+        renderizarTodosLosChats();
+
+        if (!chatAbierto && m.pid !== miPlayerId) {
+          mensajesNoLeidos++;
+          actualizarBadgeChat();
+        }
+      });
+    }
+
+    function enviarMensajeChat(ev, inputId) {
+      ev.preventDefault();
+      if (!db || !salaActualId) return;
+      const inp = document.getElementById(inputId);
+      const texto = ((inp ? inp.value : '') || '').trim();
+      if (!texto) return;
+
+      let nombreActual = perfil.nombre || 'Jugador';
+      if (partida && Array.isArray(partida.asientos) && partida.asientos[partida.miSeatIdx]) {
+        nombreActual = partida.asientos[partida.miSeatIdx].nombre || nombreActual;
+      }
+
+      db.ref(`salas/${salaActualId}/chat`).push({
+        pid: miPlayerId,
+        nombre: nombreActual,
+        texto,
+        ts: Date.now()
+      }).then(() => {
+        if (inp) inp.value = '';
+      }).catch(err => console.error('Error enviando mensaje:', err));
+    }
+
+    // =========================================================================
     // MULTIPLAYER EN TIEMPO REAL + TEMPORIZADOR 90S + TRANSFERENCIA DE HOST
     // =========================================================================
     const DURACION_TURNO_MS = 90000;
@@ -1493,6 +1787,15 @@
     let escuchandoSalas = false;
     let procesandoTimeoutTurno = false;
     let enviandoJugada = false;
+    let botEnCurso = false;
+    let ultimoBotDisparoMs = 0;
+
+    function esResponsableDeBotsOnline() {
+      if (!partida || !partida.online || partida.terminada) return false;
+      if (partida.hostId === miPlayerId) return true;
+      const humanosActivos = partida.asientos.filter(a => !a.esBot && !a.eliminado);
+      return humanosActivos.length > 0 && humanosActivos[0].pid === miPlayerId;
+    }
 
     function generarCodigoTresDigitos() {
       return String(Math.floor(100 + Math.random() * 900));
@@ -1605,13 +1908,17 @@
           const sala = salasMap[salaActualId];
           if (!sala) {
             salaActualId = null;
+            desconectarChatSala();
             cerrarModalId('modal-detalle-sala');
             if (document.getElementById('screen-mesa').classList.contains('active')) {
               partida = null;
+              actualizarVisibilidadChatMesa();
               irA('screen-salas');
             }
             return;
           }
+
+          suscribirChatSala(salaActualId);
 
           if (sala.estado === 'JUGANDO' && sala.partida) {
             cerrarModalId('modal-detalle-sala');
@@ -1646,24 +1953,29 @@
         timerEl.textContent = `⏱ ${segs}s`;
       }
 
+      const actual = partida.asientos[partida.turno];
+      if (actual && actual.esBot && esResponsableDeBotsOnline() && !botEnCurso && (Date.now() - ultimoBotDisparoMs > 2500)) {
+        ejecutarTurnoBot();
+      }
+
       if (restanteMs <= 0 && !procesandoTimeoutTurno && !enviandoJugada) {
         const esMiTurno = (partida.turno === (partida.miSeatIdx || 0));
-        const soyHost = (partida.hostId === miPlayerId);
+        const soyHost = esResponsableDeBotsOnline();
         if (esMiTurno || soyHost) {
           procesandoTimeoutTurno = true;
           const idxTurno = partida.turno;
-          const actual = partida.asientos[idxTurno];
-          if (actual) {
-            actual.mano = normalizarMano(actual.mano);
-            if (actual.mano.length > 7) {
-              const desc = actual.mano.pop();
+          const actualTurno = partida.asientos[idxTurno];
+          if (actualTurno) {
+            actualTurno.mano = normalizarMano(actualTurno.mano);
+            if (actualTurno.mano.length > 7) {
+              const desc = actualTurno.mano.pop();
               if (desc) partida.pozo.push(desc);
             }
           }
           modoCortar = false;
           avanzarTurno({
             pozo: partida.pozo,
-            [`asientos/${idxTurno}/mano`]: actual ? actual.mano : []
+            [`asientos/${idxTurno}/mano`]: actualTurno ? actualTurno.mano : []
           });
           setTimeout(() => { procesandoTimeoutTurno = false; }, 1200);
         }
@@ -1814,6 +2126,7 @@
       nuevaRef.set(payload).then(() => {
         salaActualId = salaId;
         configurarDesconexionSala(salaId, true);
+        suscribirChatSala(salaId);
         cerrarModalId('modal-crear-sala');
         renderDetalleSala(salaId);
         abrirModal('modal-detalle-sala');
@@ -1875,6 +2188,7 @@
       }).then(() => {
         salaActualId = salaId;
         configurarDesconexionSala(salaId, false);
+        suscribirChatSala(salaId);
         renderDetalleSala(salaId);
         abrirModal('modal-detalle-sala');
       }).catch(err => console.error('Error entrando a sala:', err));
@@ -1939,6 +2253,7 @@
           esperaEl.textContent = 'Esperando a que el creador de la sala inicie la partida...';
         }
       }
+      renderizarMensajesEnContenedor('lobby-chat-mensajes');
     }
 
     function salirDeSalaLobby() {
@@ -1959,6 +2274,7 @@
         }
       }
       salaActualId = null;
+      desconectarChatSala();
       cerrarModalId('modal-detalle-sala');
       renderLobbySalas();
     }
@@ -2091,8 +2407,12 @@
         finInfo: p.finInfo || null
       };
 
+      suscribirChatSala(salaId);
+      actualizarVisibilidadChatMesa();
+
       if (!estabaEnMesa) {
         modoCortar = false;
+        botEnCurso = false;
         sonarCarta();
         irA('screen-mesa');
       }
@@ -2102,12 +2422,12 @@
         mostrarModalFin(partida.finInfo);
       }
 
-      if (!partida.terminada && partida.hostId === miPlayerId && partida.asientos[partida.turno]?.esBot) {
+      if (!partida.terminada && esResponsableDeBotsOnline() && partida.asientos[partida.turno]?.esBot && !botEnCurso) {
         setTimeout(() => {
-          if (partida && partida.online && !partida.terminada && partida.asientos[partida.turno]?.esBot) {
+          if (partida && partida.online && !partida.terminada && esResponsableDeBotsOnline() && partida.asientos[partida.turno]?.esBot) {
             ejecutarTurnoBot();
           }
-        }, 750);
+        }, 450);
       }
     }
 
@@ -2128,6 +2448,7 @@
     }
 
     function salirDeMesa() {
+      botEnCurso = false;
       if (partida && partida.online && db && salaActualId) {
         const s = salasMap[salaActualId];
         const jugs = obtenerListaJugadoresSala(s).filter(j => j.pid !== miPlayerId);
@@ -2145,23 +2466,26 @@
         }
         salaActualId = null;
         partida = null;
+        desconectarChatSala();
+        actualizarVisibilidadChatMesa();
         irA('screen-salas');
         return;
       }
       partida = null;
+      actualizarVisibilidadChatMesa();
       irA('screen-bots');
     }
 
     function continuarOreiniciarPartida() {
       if (partida && partida.online) {
         if (partida.finInfo && partida.finInfo.matchOver) {
-          if (partida.hostId === miPlayerId) {
+          if (esResponsableDeBotsOnline()) {
             empezarPartidaDesdeSala(false);
           } else {
             salirDeMesa();
           }
         } else {
-          if (partida.hostId === miPlayerId) {
+          if (esResponsableDeBotsOnline()) {
             empezarPartidaDesdeSala(true);
           }
         }
@@ -2691,8 +3015,9 @@
     }
 
     function valorSuelta(c) {
+      if (!c) return 0;
       if (c.comodin) return 25;
-      return Math.min(c.num, 10);
+      return Math.min(Number(c.num) || 0, 10);
     }
 
     function tieneEscaleraDeSiete(mano) {
@@ -2827,7 +3152,7 @@
       }
 
       return {
-        puntos: mejorPts,
+        puntos: Number.isFinite(mejorPts) ? mejorPts : 0,
         usadas: mejorUsadas,
         chinChon: escaleraSiete,
         sieteLigadas: sieteEnJuego && !escaleraSiete,
@@ -2849,6 +3174,7 @@
     }
 
     function iniciarPartidaBot(mantenerPuntajes = false) {
+      botEnCurso = false;
       const mazo = crearMazo();
       const nombreJugadorBase = perfil.nombre || 'Jugador';
       const prev = (mantenerPuntajes && partida && partida.asientos) ? partida.asientos : [];
@@ -2898,17 +3224,21 @@
         finInfo: null
       };
       recalcularNombresPartida();
+      actualizarVisibilidadChatMesa();
       modoCortar = false;
       sonarCarta();
       irA('screen-mesa');
       renderMesa();
 
       if (partida.asientos[partida.turno].esBot) {
-        setTimeout(ejecutarTurnoBot, 700);
+        setTimeout(ejecutarTurnoBot, 500);
       }
     }
 
     function robarDelMazo() {
+      if (!partida) return null;
+      if (!Array.isArray(partida.mazo)) partida.mazo = [];
+      if (!Array.isArray(partida.pozo)) partida.pozo = [];
       if (partida.mazo.length === 0) {
         if (partida.pozo.length <= 1) return null;
         const tope = partida.pozo.pop();
@@ -2919,7 +3249,7 @@
         }
         partida.pozo.push(tope);
       }
-      return partida.mazo.pop();
+      return partida.mazo.pop() || null;
     }
 
     function indicesCorteValidos(mano) {
@@ -2983,6 +3313,7 @@
       const ptsYo = Number(yo.puntaje || 0);
       const esMiTurno = (partida.turno === miIdx && !partida.terminada && !yo.eliminado && !enviandoJugada);
 
+      actualizarVisibilidadChatMesa();
       actualizarBadgeJugador(`${yo.nombre} (${ptsYo} pts)`);
 
       const rivBar = document.getElementById('rivales-bar');
@@ -3125,11 +3456,14 @@
         }).finally(() => {
           enviandoJugada = false;
           renderMesa();
+          if (!partida.terminada && esResponsableDeBotsOnline() && partida.asientos[partida.turno]?.esBot && !botEnCurso) {
+            setTimeout(ejecutarTurnoBot, 450);
+          }
         });
       }
       renderMesa();
       if (!partida.online && partida.asientos[partida.turno].esBot) {
-        setTimeout(ejecutarTurnoBot, 750);
+        setTimeout(ejecutarTurnoBot, 500);
       }
     }
 
@@ -3193,68 +3527,96 @@
     }
 
     function ejecutarTurnoBot() {
-      if (!partida || partida.terminada) return;
+      if (!partida || partida.terminada || botEnCurso) return;
       const idx = partida.turno;
       const bot = partida.asientos[idx];
       if (!bot || !bot.esBot || bot.eliminado) return;
-      bot.mano = normalizarMano(bot.mano);
+      if (partida.online && !esResponsableDeBotsOnline()) return;
 
-      let roboPozo = false;
-      const tope = partida.pozo[partida.pozo.length - 1];
-      if (tope && bot.dif === 'PRO') {
-        roboPozo = esBuenRoboPro(bot.mano, tope);
-      }
+      botEnCurso = true;
+      ultimoBotDisparoMs = Date.now();
 
-      if (bot.mano.length < 8) {
-        if (roboPozo) bot.mano.push(partida.pozo.pop());
-        else {
-          const c = robarDelMazo();
-          if (c) bot.mano.push(c);
-        }
-      }
-      sonarCarta();
-      partida.fase = 'TIRAR';
-      if (partida.online) {
-        publicarEstadoPartidaOnline({
-          mazo: partida.mazo,
-          pozo: partida.pozo,
-          [`asientos/${idx}/mano`]: bot.mano,
-          fase: 'TIRAR'
-        });
-      }
-      renderMesa();
-
-      setTimeout(() => {
-        if (!partida || partida.terminada || partida.turno !== idx) return;
+      try {
         bot.mano = normalizarMano(bot.mano);
-        if (bot.mano.length === 0) return;
+        if (!Array.isArray(partida.pozo)) partida.pozo = [];
 
-        let mejorDesc = 0;
-        if (bot.dif === 'PRO') {
-          mejorDesc = elegirDescartePro(bot.mano);
-        } else {
-          let altaIdx = 0;
-          let maxVal = -1;
-          bot.mano.forEach((c, i) => {
-            const v = valorSuelta(c);
-            if (v > maxVal) { maxVal = v; altaIdx = i; }
-          });
-          mejorDesc = altaIdx;
+        let roboPozo = false;
+        const tope = partida.pozo[partida.pozo.length - 1];
+        if (tope && bot.dif === 'PRO') {
+          roboPozo = esBuenRoboPro(bot.mano, tope);
         }
 
-        const tirada = bot.mano.splice(mejorDesc, 1)[0];
-        const evFinal = evaluarMano(bot.mano);
-
-        if (evFinal.puedeCortar) finalizarPartida(idx, tirada);
-        else {
-          sonarCarta();
-          partida.pozo.push(tirada);
-          avanzarTurno({
+        if (bot.mano.length < 8) {
+          if (roboPozo && partida.pozo.length > 0) {
+            bot.mano.push(partida.pozo.pop());
+          } else {
+            const c = robarDelMazo();
+            if (c) bot.mano.push(c);
+          }
+        }
+        sonarCarta();
+        partida.fase = 'TIRAR';
+        if (partida.online) {
+          publicarEstadoPartidaOnline({
+            mazo: partida.mazo,
             pozo: partida.pozo,
-            [`asientos/${idx}/mano`]: bot.mano
+            [`asientos/${idx}/mano`]: bot.mano,
+            fase: 'TIRAR'
           });
         }
-      }, 650);
+        renderMesa();
+
+        setTimeout(() => {
+          try {
+            if (!partida || partida.terminada || partida.turno !== idx) {
+              botEnCurso = false;
+              return;
+            }
+            bot.mano = normalizarMano(bot.mano);
+            if (bot.mano.length === 0) {
+              botEnCurso = false;
+              avanzarTurno();
+              return;
+            }
+
+            let mejorDesc = 0;
+            if (bot.dif === 'PRO') {
+              mejorDesc = elegirDescartePro(bot.mano);
+            } else {
+              let altaIdx = 0;
+              let maxVal = -1;
+              bot.mano.forEach((c, i) => {
+                const v = valorSuelta(c);
+                if (v > maxVal) { maxVal = v; altaIdx = i; }
+              });
+              mejorDesc = altaIdx;
+            }
+
+            const tirada = bot.mano.splice(mejorDesc, 1)[0];
+            const evFinal = evaluarMano(bot.mano);
+
+            botEnCurso = false;
+            if (evFinal.puedeCortar) {
+              finalizarPartida(idx, tirada);
+            } else {
+              sonarCarta();
+              partida.pozo.push(tirada);
+              avanzarTurno({
+                pozo: partida.pozo,
+                [`asientos/${idx}/mano`]: bot.mano
+              });
+            }
+          } catch (err2) {
+            console.error('Error en descarte de bot:', err2);
+            botEnCurso = false;
+            avanzarTurno();
+          }
+        }, 500);
+      } catch (err1) {
+        console.error('Error en robo de bot:', err1);
+        botEnCurso = false;
+        avanzarTurno();
+      }
     }
 
     function mostrarModalFin(finInfo) {
