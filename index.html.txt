@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chin Chón Online</title>
+  <style>
+    :root {
+      --felt-top: #1f6b41;
+      --felt-mid: #124227;
+      --felt-bot: #081e12;
+      --gold: #ffe87d;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background: radial-gradient(circle at 50% 35%, var(--felt-top) 0%, var(--felt-mid) 58%, var(--felt-bot) 100%);
+      color: #fff;
+    }
+
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .screen.active { display: flex; }
+
+    .hud-progreso {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      width: 210px;
+      background: rgba(12, 37, 23, 0.95);
+      border: 2px solid #facc48;
+      border-radius: 12px;
+      padding: 8px 10px;
+      z-index: 20;
+    }
+
+    .hud-nivel {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--gold);
+      margin-bottom: 5px;
+    }
+
+    .xp-bar {
+      position: relative;
+      height: 14px;
+      background: #08170e;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .xp-fill {
+      height: 100%;
+      width: 0%;
+      background: #34c466;
+      transition: width 0.3s ease;
+    }
+
+    .xp-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .logo-title {
+      font-size: clamp(42px, 11vw, 68px);
+      font-weight: 900;
+      background: linear-gradient(180deg, #fff5af 0%, #facc48 55%, #d6921c 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 0 #161a12);
+      margin: 0 0 26px 0;
+      text-align: center;
+    }
+
+    .sub-title {
+      font-size: clamp(24px, 7vw, 36px);
+      font-weight: 900;
+      color: var(--gold);
+      text-shadow: 0 3px 0 #0f1912;
+      margin: 0 0 18px 0;
+      text-align: center;
+    }
+
+    .btn {
+      border: 3px solid #0f1912;
+      border-radius: 14px;
+      color: #fff;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #0f1912;
+      text-align: center;
+    }
+
+    .btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #0f1912;
+    }
+
+    .btn-play {
+      width: min(270px, 82vw);
+      height: 64px;
+      font-size: 26px;
+      background: linear-gradient(180deg, #38c96b, #23964b);
+      margin-bottom: 16px;
+    }
+
+    .menu-row {
+      display: flex;
+      gap: 10px;
+      width: min(340px, 90vw);
+    }
+
+    .btn-small {
+      flex: 1;
+      height: 44px;
+      font-size: 14px;
+      background: #1c4e34;
+    }
+
+    .btn-top { background: #cd8e1c; }
+
+    .btn-mode {
+      width: min(290px, 86vw);
+      height: 58px;
+      font-size: 21px;
+      margin-bottom: 14px;
+    }
+
+    .btn-green { background: #2eb25c; }
+    .btn-blue { background: #307ece; }
+    .btn-dark { background: #1c4e34; }
+    .btn-red { background: #a53434; }
+
+    .bot-card {
+      width: min(340px, 90vw);
+      background: #1c4e34;
+      border: 3px solid #0f1912;
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 12px;
+      text-align: left;
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .bot-card.selected {
+      background: #4eb02a;
+      border-color: #ffeb6e;
+    }
+
+    .bot-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #0f2619;
+      border: 2px solid #ffe16e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+
+    .cap-row {
+      display: flex;
+      gap: 8px;
+      width: min(340px, 90vw);
+      margin: 8px 0 18px 0;
+    }
+
+    .cap-btn {
+      flex: 1;
+      height: 40px;
+      font-size: 13px;
+      background: #18422c;
+    }
+
+    .cap-btn.active {
+      background: #4eb02a;
+      border-color: #ffeb6e;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.active { display: flex; }
+
+    .modal-box {
+      width: min(460px, 92vw);
+      background: #102e1e;
+      border: 3px solid #facc48;
+      border-radius: 18px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .modal-box h2 {
+      margin: 0 0 12px 0;
+      color: var(--gold);
+      font-size: 21px;
+    }
+
+    .modal-box p, .modal-box li {
+      text-align: left;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #ebf5ee;
+    }
+
+    #screen-mesa {
+      justify-content: space-between;
+      padding: 10px 8px 14px 8px;
+    }
+
+    .mesa-top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .rivales-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .rival-pill {
+      background: #10301e;
+      border: 2px solid #0f1912;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .rival-pill.turno {
+      background: #246c3e;
+      border-color: #ffe16e;
+    }
+
+    .btn-salir-mesa {
+      padding: 7px 12px;
+      font-size: 12px;
+      background: #122c1d;
+      border-radius: 10px;
+      flex-shrink: 0;
+    }
+
+    .estado-turno {
+      font-size: clamp(14px, 3.8vw, 19px);
+      font-weight: 800;
+      color: #ffe678;
+      text-align: center;
+      min-height: 24px;
+      padding: 0 8px;
+    }
+
+    .zona-centro {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+    }
+
+    .carta {
+      width: clamp(74px, 20vw, 98px);
+      height: clamp(108px, 29vw, 144px);
+      border-radius: 10px;
+      border: 2px solid #161a16;
+      background: #ffffff;
+      color: #1a1a1a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+      box-shadow: 0 5px 10px rgba(0, 0, 0, 0.45);
+      transition: transform 0.12s ease, opacity 0.15s ease;
+      position: relative;
+    }
+
+    .carta:active { transform: translateY(-4px); }
+
+    .carta img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+    }
+
+    .carta .mazo-badge {
+      position: absolute;
+      bottom: 6px;
+      background: rgba(10, 22, 48, 0.88);
+      border: 1.5px solid #ffe87d;
+      color: #ffe87d;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .carta.dorso-fallback {
+      background: #152854;
+      border: 2.5px solid #fff;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    .carta.vacia {
+      background: rgba(24, 72, 45, 0.55);
+      border: 2px dashed rgba(255, 255, 255, 0.45);
+      color: #bfe6cf;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 800;
+      box-shadow: none;
+    }
+
+    .carta.atenuada {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    .carta.corte-ok {
+      border: 3px solid #ffdf4d;
+      box-shadow: 0 0 14px rgba(255, 223, 77, 0.95);
+      transform: translateY(-6px);
+    }
+
+    .zona-mano {
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 7px;
+      padding: 4px;
+    }
+
+    @media (max-width: 600px) {
+      .zona-mano .carta {
+        width: 22vw;
+        height: 32vw;
+        max-width: 86px;
+        max-height: 126px;
+      }
+    }
+
+    .mesa-bottom {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+    }
+
+    .badge-yo {
+      background: #10301e;
+      border: 2px solid #73f09b;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .btn-cortar {
+      padding: 10px 20px;
+      font-size: 15px;
+      background: #de941c;
+      display: none;
+    }
+
+    .btn-cortar.visible { display: inline-block; }
+    .btn-cortar.cancelar { background: #d74637; }
+  </style>
+</head>
+<body>
+
+  <div id="screen-menu" class="screen active">
+    <h1 class="logo-title">CHIN CHÓN</h1>
+    <button class="btn btn-play" onclick="irA('screen-modos')">PLAY</button>
+    <div class="menu-row">
+      <button class="btn btn-small" onclick="abrirModal('modal-reglas')">REGLAS</button>
+      <button class="btn btn-small" onclick="abrirModal('modal-ajustes')">AJUSTES</button>
+      <button class="btn btn-small btn-top" onclick="abrirTop()">TOP</button>
+    </div>
+
+    <div class="hud-progreso">
+      <div id="hud-nivel" class="hud-nivel">NIVEL 1 · 0 W</div>
+      <div class="xp-bar">
+        <div id="xp-fill" class="xp-fill"></div>
+        <div id="xp-text" class="xp-text">0 / 300 XP</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-modos" class="screen">
+    <h2 class="sub-title">MODOS DE JUEGO</h2>
+    <button class="btn btn-mode btn-green" onclick="irA('screen-bots')">BOTS</button>
+    <button class="btn btn-mode btn-blue" onclick="abrirModal('modal-multi')">MULTIPLAYER</button>
+    <button class="btn btn-small btn-dark" style="width:170px;flex:none;margin-top:10px" onclick="irA('screen-menu')">VOLVER</button>
+  </div>
+
+  <div id="screen-bots" class="screen">
+    <h2 class="sub-title">ELEGÍ TU BOT</h2>
+
+    <div id="card-noob" class="bot-card selected" onclick="elegirBot('NOOB')">
+      <div class="bot-avatar">🤖</div>
+      <div>
+        <div style="font-weight:900;font-size:17px">BOT NOOB</div>
+        <div style="font-size:12px;opacity:0.9">Robot normal · Juega tranqui</div>
+      </div>
+    </div>
+
+    <div id="card-pro" class="bot-card" onclick="elegirBot('PRO')">
+      <div class="bot-avatar">😎</div>
+      <div>
+        <div style="font-weight:900;font-size:17px">BOT PRO</div>
+        <div style="font-size:12px;opacity:0.9">Robot pro · Corta y arma juegos</div>
+      </div>
+    </div>
+
+    <div style="font-size:12px;font-weight:800;margin-top:6px;color:#e4f5ea">JUGADORES EN LA MESA:</div>
+    <div class="cap-row">
+      <button class="btn cap-btn active" data-cap="2" onclick="elegirCap(2)">2 JUG (1v1)</button>
+      <button class="btn cap-btn" data-cap="3" onclick="elegirCap(3)">3 JUG</button>
+      <button class="btn cap-btn" data-cap="4" onclick="elegirCap(4)">4 JUG</button>
+    </div>
+
+    <button class="btn btn-mode btn-green" style="width:220px;height:52px" onclick="iniciarPartidaBot()">JUGAR</button>
+    <button class="btn btn-small btn-dark" style="width:170px;flex:none" onclick="irA('screen-modos')">VOLVER</button>
+  </div>
+
+  <div id="screen-mesa" class="screen">
+    <div class="mesa-top">
+      <div id="rivales-bar" class="rivales-bar"></div>
+      <button class="btn btn-salir-mesa" onclick="irA('screen-bots')">← VOLVER</button>
+    </div>
+
+    <div id="estado-turno" class="estado-turno">Tu turno: ROBÁ del mazo o del pozo</div>
+    <div id="zona-centro" class="zona-centro"></div>
+    <div id="zona-mano" class="zona-mano"></div>
+
+    <div class="mesa-bottom">
+      <div class="badge-yo">🟢 Vos</div>
+      <button id="btn-cortar" class="btn btn-cortar" onclick="toggleCortar()">CORTAR</button>
+    </div>
+  </div>
+
+  <div id="modal-reglas" class="modal-backdrop" onclick="cerrarModal(event, 'modal-reglas')">
+    <div class="modal-box">
+      <h2>CÓMO JUGAR AL CHIN CHÓN</h2>
+      <ul>
+        <li>En cada turno robás 1 carta del <b>MAZO</b> o del <b>POZO</b> y descartás 1 carta.</li>
+        <li>Armá <b>piernas</b> (3 o 4 cartas del mismo número) o <b>escaleras</b> del mismo palo (3 o más correlativas).</li>
+        <li>El <b>comodín</b> reemplaza cualquier carta para cerrar un juego.</li>
+        <li>Podés <b>CORTAR</b> cuando al tirar una carta te queden <b>5 puntos o menos</b> sueltos.</li>
+      </ul>
+      <button class="btn btn-small btn-red" style="width:150px;margin-top:10px" onclick="cerrarModalId('modal-reglas')">CERRAR</button>
+    </div>
+  </div>
+
+  <div id="modal-ajustes" class="modal-backdrop" onclick="cerrarModal(event, 'modal-ajustes')">
+    <div class="modal-box">
+      <h2>AJUSTES</h2>
+      <button id="btn-sfx" class="btn btn-mode btn-blue" style="width:240px;height:46px;font-size:15px" onclick="toggleSfx()">SONIDO CARTAS: ON</button>
+      <br />
+      <button class="btn btn-small btn-red" style="width:150px;margin-top:10px" onclick="cerrarModalId('modal-ajustes')">CERRAR</button>
+    </div>
+  </div>
+
+  <div id="modal-top" class="modal-backdrop" onclick="cerrarModal(event, 'modal-top')">
+    <div class="modal-box">
+      <h2>TU PROGRESO</h2>
+      <p id="top-detalle" style="text-align:center;font-weight:700"></p>
+      <p style="text-align:center;font-size:12px;opacity:0.8">En el próximo paso conectamos Firebase para ver el ranking global con amigos.</p>
+      <button class="btn btn-small btn-red" style="width:150px;margin-top:10px" onclick="cerrarModalId('modal-top')">CERRAR</button>
+    </div>
+  </div>
+
+  <div id="modal-multi" class="modal-backdrop" onclick="cerrarModal(event, 'modal-multi')">
+    <div class="modal-box">
+      <h2>MULTIPLAYER ONLINE</h2>
+      <p>La interfaz ya está lista. Apenas pruebes esta versión con tus cartas reales, le conectamos <b>Firebase</b> para crear salas por código con tus amigos.</p>
+      <button class="btn btn-small btn-red" style="width:150px;margin-top:10px" onclick="cerrarModalId('modal-multi')">ENTENDIDO</button>
+    </div>
+  </div>
+
+  <div id="modal-fin" class="modal-backdrop">
+    <div class="modal-box">
+      <h2 id="fin-titulo">¡Alguien cortó!</h2>
+      <div id="fin-ganador" style="font-size:22px;font-weight:900;color:#73f09b;margin-bottom:10px">¡Ganaste vos!</div>
+      <p id="fin-puntos" style="text-align:center;font-weight:700"></p>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:16px">
+        <button class="btn btn-small btn-green" style="height:46px" onclick="cerrarModalId('modal-fin'); iniciarPartidaBot()">JUGAR DE NUEVO</button>
+        <button class="btn btn-small btn-dark" style="height:46px" onclick="cerrarModalId('modal-fin'); irA('screen-menu')">MENÚ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const NUM_A_PALABRA = {
+      1: 'uno', 2: 'dos', 3: 'tres', 4: 'cuatro', 5: 'cinco', 6: 'seis',
+      7: 'siete', 8: 'ocho', 9: 'nueve', 10: 'diez', 11: 'once', 12: 'doce'
+    };
+
+    function candidatosImagen(carta) {
+      if (!carta) return [];
+      if (carta.comodin) {
+        return [
+          'comodin baraja española.jpg',
+          'comodin baraja española.png',
+          'comodin.jpg',
+          'comodin.png'
+        ];
+      }
+      const p = carta.palo.toLowerCase();
+      const n = carta.num;
+      const w = NUM_A_PALABRA[n];
+      return [
+        `${n} de ${p}.jpg`,
+        `${n} de ${p}.png`,
+        `${w} de ${p}.jpg`,
+        `${w} de ${p}.png`
+      ];
+    }
+
+    const CANDIDATOS_DORSO = [
+      'dorso.jpg',
+      'dorso.png',
+      'Gemini_Generated_Image_3e58w83e58w83e58.jpg',
+      'Gemini_Generated_Image_3e58w83e58w83e58.png'
+    ];
+
+    function aplicarImagenConFallback(imgEl, rutas, alFallarTodo) {
+      let i = 0;
+      function probar() {
+        if (i >= rutas.length) {
+          if (alFallarTodo) alFallarTodo();
+          return;
+        }
+        imgEl.src = encodeURI(rutas[i++]);
+      }
+      imgEl.onerror = probar;
+      probar();
+    }
+
+    const XP_POR_NIVEL = 300;
+    let progreso = JSON.parse(localStorage.getItem('chinchon_prog') || '{"nivel":1,"xp":0,"wins":0}');
+    let sfxActivo = true;
+
+    function guardarProgreso() {
+      localStorage.setItem('chinchon_prog', JSON.stringify(progreso));
+      document.getElementById('hud-nivel').textContent = `NIVEL ${progreso.nivel} · ${progreso.wins} W`;
+      document.getElementById('xp-text').textContent = `${progreso.xp} / ${XP_POR_NIVEL} XP`;
+      document.getElementById('xp-fill').style.width = `${Math.min(100, (progreso.xp / XP_POR_NIVEL) * 100)}%`;
+    }
+    guardarProgreso();
+
+    function sonarCarta() {
+      if (!sfxActivo) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(180, ctx.currentTime + 0.06);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.06);
+      } catch (e) {}
+    }
+
+    let botDif = 'NOOB';
+    let capacidadMesa = 2;
+
+    function irA(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function abrirModal(id) { document.getElementById(id).classList.add('active'); }
+    function cerrarModalId(id) { document.getElementById(id).classList.remove('active'); }
+    function cerrarModal(e, id) { if (e.target.id === id) cerrarModalId(id); }
+
+    function abrirTop() {
+      document.getElementById('top-detalle').textContent =
+        `Nivel ${progreso.nivel} · ${progreso.xp}/${XP_POR_NIVEL} XP · ${progreso.wins} partidas ganadas`;
+      abrirModal('modal-top');
+    }
+
+    function toggleSfx() {
+      sfxActivo = !sfxActivo;
+      document.getElementById('btn-sfx').textContent = `SONIDO CARTAS: ${sfxActivo ? 'ON' : 'OFF'}`;
+    }
+
+    function elegirBot(dif) {
+      botDif = dif;
+      document.getElementById('card-noob').classList.toggle('selected', dif === 'NOOB');
+      document.getElementById('card-pro').classList.toggle('selected', dif === 'PRO');
+    }
+
+    function elegirCap(cap) {
+      capacidadMesa = cap;
+      document.querySelectorAll('.cap-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.cap) === cap));
+    }
+
+    const PALOS = ['Oro', 'Copa', 'Espada', 'Basto'];
+
+    function crearMazo() {
+      const mazo = [];
+      for (const palo of PALOS) {
+        for (let num = 1; num <= 12; num++) {
+          mazo.push({ palo, num, comodin: false });
+        }
+      }
+      mazo.push({ palo: 'Comodin', num: 0, comodin: true });
+      for (let i = mazo.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [mazo[i], mazo[j]] = [mazo[j], mazo[i]];
+      }
+      return mazo;
+    }
+
+    function valorSuelta(c) {
+      if (c.comodin) return 25;
+      return Math.min(c.num, 10);
+    }
+
+    function generarCombos(mano) {
+      const combos = [];
+      const comodines = [];
+      const normales = [];
+      mano.forEach((c, idx) => {
+        if (c.comodin) comodines.push(idx);
+        else normales.push({ idx, palo: c.palo, num: c.num });
+      });
+
+      const porNum = {};
+      normales.forEach(it => {
+        porNum[it.num] = porNum[it.num] || [];
+        porNum[it.num].push(it);
+      });
+      Object.values(porNum).forEach(lista => {
+        if (lista.length >= 3) {
+          let mask = 0;
+          lista.forEach(it => mask |= (1 << it.idx));
+          combos.push({ mask, len: lista.length });
+          if (lista.length === 4) {
+            for (let omit = 0; omit < 4; omit++) {
+              let m3 = 0;
+              lista.forEach((it, j) => { if (j !== omit) m3 |= (1 << it.idx); });
+              combos.push({ mask: m3, len: 3 });
+            }
+          }
+        }
+        if (lista.length >= 2 && comodines.length >= 1) {
+          const cIdx = comodines[0];
+          if (lista.length === 2) {
+            combos.push({ mask: (1 << lista[0].idx) | (1 << lista[1].idx) | (1 << cIdx), len: 3 });
+          } else {
+            for (let omit = 0; omit < lista.length; omit++) {
+              let mask = (1 << cIdx);
+              lista.forEach((it, j) => { if (j !== omit) mask |= (1 << it.idx); });
+              combos.push({ mask, len: lista.length });
+            }
+          }
+        }
+      });
+
+      PALOS.forEach(palo => {
+        const mapa = {};
+        normales.forEach(it => { if (it.palo === palo) mapa[it.num] = it.idx; });
+        for (let ini = 1; ini <= 10; ini++) {
+          for (let fin = ini + 2; fin <= 12; fin++) {
+            const largo = fin - ini + 1;
+            if (largo > 7) continue;
+            let faltan = 0, mask = 0;
+            for (let n = ini; n <= fin; n++) {
+              if (mapa[n] !== undefined) mask |= (1 << mapa[n]);
+              else faltan++;
+            }
+            if (faltan === 0) combos.push({ mask, len: largo });
+            else if (faltan === 1 && comodines.length >= 1) {
+              combos.push({ mask: mask | (1 << comodines[0]), len: largo });
+            }
+          }
+        }
+      });
+      return combos;
+    }
+
+    function evaluarMano(mano) {
+      const n = mano.length;
+      const combos = generarCombos(mano);
+      let mejorPts = Infinity;
+      let mejorUsadas = 0;
+
+      function buscar(pos, maskUsada, usadas) {
+        let sueltos = 0;
+        for (let i = 0; i < n; i++) {
+          if ((maskUsada & (1 << i)) === 0) sueltos += valorSuelta(mano[i]);
+        }
+        if (sueltos < mejorPts || (sueltos === mejorPts && usadas > mejorUsadas)) {
+          mejorPts = sueltos;
+          mejorUsadas = usadas;
+        }
+        for (let i = pos; i < combos.length; i++) {
+          if ((maskUsada & combos[i].mask) === 0) {
+            buscar(i + 1, maskUsada | combos[i].mask, usadas + combos[i].len);
+          }
+        }
+      }
+      buscar(0, 0, 0);
+      const esChinChon = (n === 7 && mejorUsadas === 7 && mejorPts === 0);
+      return { puntos: mejorPts, chinChon: esChinChon };
+    }
+
+    let partida = null;
+    let modoCortar = false;
+
+    function iniciarPartidaBot() {
+      const mazo = crearMazo();
+      const asientos = [{ nombre: 'Vos', esBot: false, mano: [] }];
+      for (let i = 1; i < capacidadMesa; i++) {
+        const suf = capacidadMesa > 2 ? ` #${i}` : '';
+        asientos.push({ nombre: `BOT ${botDif}${suf}`, esBot: true, dif: botDif, mano: [] });
+      }
+      asientos.forEach(a => {
+        for (let k = 0; k < 7; k++) a.mano.push(mazo.pop());
+      });
+      partida = {
+        mazo,
+        pozo: [mazo.pop()],
+        asientos,
+        turno: 0,
+        fase: 'ROBAR',
+        terminada: false
+      };
+      modoCortar = false;
+      irA('screen-mesa');
+      renderMesa();
+    }
+
+    function robarDelMazo() {
+      if (partida.mazo.length === 0) {
+        if (partida.pozo.length <= 1) return null;
+        const tope = partida.pozo.pop();
+        while (partida.pozo.length > 0) partida.mazo.push(partida.pozo.pop());
+        for (let i = partida.mazo.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [partida.mazo[i], partida.mazo[j]] = [partida.mazo[j], partida.mazo[i]];
+        }
+        partida.pozo.push(tope);
+      }
+      return partida.mazo.pop();
+    }
+
+    function indicesCorteValidos(mano) {
+      const validos = new Set();
+      if (mano.length !== 8) return validos;
+      for (let i = 0; i < 8; i++) {
+        const sub = mano.filter((_, idx) => idx !== i);
+        if (evaluarMano(sub).puntos <= 5) validos.add(i);
+      }
+      return validos;
+    }
+
+    function toggleCortar() {
+      modoCortar = !modoCortar;
+      renderMesa();
+    }
+
+    function crearElementoCarta(carta, { tapada = false, textoTapada = '', atenuada = false, corteOk = false, onClick = null } = {}) {
+      const div = document.createElement('div');
+      div.className = 'carta';
+
+      if (tapada) {
+        const img = document.createElement('img');
+        img.alt = 'Dorso';
+        div.appendChild(img);
+        const badge = document.createElement('span');
+        badge.className = 'mazo-badge';
+        badge.textContent = textoTapada;
+        div.appendChild(badge);
+
+        aplicarImagenConFallback(img, CANDIDATOS_DORSO, () => {
+          div.innerHTML = '';
+          div.classList.add('dorso-fallback');
+          div.innerHTML = textoTapada.replace('\n', '<br>');
+        });
+      } else if (!carta) {
+        div.classList.add('vacia');
+        div.innerHTML = 'POZO<br>VACÍO';
+      } else {
+        const img = document.createElement('img');
+        img.alt = carta.comodin ? 'Comodín' : `${carta.num} de ${carta.palo}`;
+        div.appendChild(img);
+
+        aplicarImagenConFallback(img, candidatosImagen(carta), () => {
+          div.innerHTML = `<div style="font-weight:900;font-size:14px;text-align:center">${carta.comodin ? '★ COMODÍN' : carta.num + '<br>' + carta.palo}</div>`;
+        });
+      }
+
+      if (atenuada) div.classList.add('atenuada');
+      if (corteOk) div.classList.add('corte-ok');
+      if (onClick) div.onclick = onClick;
+      return div;
+    }
+
+    function renderMesa() {
+      if (!partida) return;
+      const yo = partida.asientos[0];
+      const esMiTurno = (partida.turno === 0 && !partida.terminada);
+
+      const rivBar = document.getElementById('rivales-bar');
+      rivBar.innerHTML = '';
+      partida.asientos.slice(1).forEach((r, idx) => {
+        const pill = document.createElement('div');
+        pill.className = 'rival-pill' + (partida.turno === idx + 1 && !partida.terminada ? ' turno' : '');
+        pill.textContent = `${r.dif === 'NOOB' ? '🤖' : '😎'} ${r.nombre} (${r.mano.length})`;
+        rivBar.appendChild(pill);
+      });
+
+      const lbl = document.getElementById('estado-turno');
+      if (modoCortar) lbl.textContent = 'Tocá una carta iluminada para CORTAR';
+      else if (esMiTurno) {
+        lbl.textContent = partida.fase === 'ROBAR'
+          ? 'Tu turno: ROBÁ del mazo o del pozo'
+          : 'Tu turno: TIRÁ una carta de tu mano';
+      } else {
+        lbl.textContent = `Turno de ${partida.asientos[partida.turno].nombre}...`;
+      }
+
+      const validosCorte = (esMiTurno && partida.fase === 'TIRAR') ? indicesCorteValidos(yo.mano) : new Set();
+      const btnCortar = document.getElementById('btn-cortar');
+      if (validosCorte.size > 0 && !partida.terminada) {
+        btnCortar.classList.add('visible');
+        btnCortar.classList.toggle('cancelar', modoCortar);
+        btnCortar.textContent = modoCortar ? 'CANCELAR' : 'CORTAR';
+      } else {
+        modoCortar = false;
+        btnCortar.classList.remove('visible', 'cancelar');
+      }
+
+      const centro = document.getElementById('zona-centro');
+      centro.innerHTML = '';
+      const puedeRobar = esMiTurno && partida.fase === 'ROBAR';
+
+      centro.appendChild(crearElementoCarta(null, {
+        tapada: true,
+        textoTapada: `MAZO (${partida.mazo.length})`,
+        onClick: puedeRobar ? () => {
+          const c = robarDelMazo();
+          if (c) {
+            sonarCarta();
+            yo.mano.push(c);
+            partida.fase = 'TIRAR';
+            renderMesa();
+          }
+        } : null
+      }));
+
+      const topePozo = partida.pozo[partida.pozo.length - 1];
+      centro.appendChild(crearElementoCarta(topePozo, {
+        onClick: (puedeRobar && topePozo) ? () => {
+          sonarCarta();
+          yo.mano.push(partida.pozo.pop());
+          partida.fase = 'TIRAR';
+          renderMesa();
+        } : null
+      }));
+
+      const manoDiv = document.getElementById('zona-mano');
+      manoDiv.innerHTML = '';
+      const puedeTirar = esMiTurno && partida.fase === 'TIRAR';
+
+      yo.mano.forEach((carta, idx) => {
+        const sirveCorte = validosCorte.has(idx);
+        manoDiv.appendChild(crearElementoCarta(carta, {
+          atenuada: modoCortar && !sirveCorte,
+          corteOk: modoCortar && sirveCorte,
+          onClick: puedeTirar ? () => {
+            sonarCarta();
+            const tirada = yo.mano.splice(idx, 1)[0];
+            if (modoCortar && sirveCorte) {
+              modoCortar = false;
+              finalizarPartida(0, tirada);
+            } else {
+              partida.pozo.push(tirada);
+              avanzarTurno();
+            }
+          } : null
+        }));
+      });
+    }
+
+    function avanzarTurno() {
+      partida.turno = (partida.turno + 1) % partida.asientos.length;
+      partida.fase = 'ROBAR';
+      renderMesa();
+      if (partida.asientos[partida.turno].esBot) setTimeout(ejecutarTurnoBot, 750);
+    }
+
+    function ejecutarTurnoBot() {
+      if (!partida || partida.terminada) return;
+      const idx = partida.turno;
+      const bot = partida.asientos[idx];
+      if (!bot.esBot) return;
+
+      let roboPozo = false;
+      const tope = partida.pozo[partida.pozo.length - 1];
+      if (tope && bot.dif === 'PRO') {
+        const ptsAntes = evaluarMano(bot.mano).puntos;
+        const copia = [...bot.mano, tope];
+        for (let d = 0; d < copia.length; d++) {
+          const sub = copia.filter((_, j) => j !== d);
+          if (evaluarMano(sub).puntos < ptsAntes) { roboPozo = true; break; }
+        }
+      }
+
+      if (roboPozo) bot.mano.push(partida.pozo.pop());
+      else {
+        const c = robarDelMazo();
+        if (c) bot.mano.push(c);
+      }
+      sonarCarta();
+      partida.fase = 'TIRAR';
+      renderMesa();
+
+      setTimeout(() => {
+        if (!partida || partida.terminada || partida.turno !== idx) return;
+        let mejorDesc = 0;
+        let mejorScore = Infinity;
+
+        if (bot.dif === 'PRO') {
+          for (let d = 0; d < bot.mano.length; d++) {
+            const sub = bot.mano.filter((_, j) => j !== d);
+            const ev = evaluarMano(sub);
+            const sc = ev.chinChon ? -100 : ev.puntos;
+            if (sc < mejorScore) { mejorScore = sc; mejorDesc = d; }
+          }
+        } else {
+          mejorDesc = Math.floor(Math.random() * bot.mano.length);
+        }
+
+        const tirada = bot.mano.splice(mejorDesc, 1)[0];
+        const evFinal = evaluarMano(bot.mano);
+        const limite = bot.dif === 'PRO' ? 5 : 2;
+        sonarCarta();
+
+        if (evFinal.chinChon || evFinal.puntos <= limite) finalizarPartida(idx, tirada);
+        else {
+          partida.pozo.push(tirada);
+          avanzarTurno();
+        }
+      }, 650);
+    }
+
+    function finalizarPartida(idxCortador, cartaCorte) {
+      partida.terminada = true;
+      if (cartaCorte) partida.pozo.push(cartaCorte);
+      renderMesa();
+
+      const cortador = partida.asientos[idxCortador];
+      const evCortador = evaluarMano(cortador.mano);
+
+      let mejorPts = Infinity;
+      let idxGanador = idxCortador;
+      const detalles = [];
+
+      partida.asientos.forEach((a, i) => {
+        const ev = evaluarMano(a.mano);
+        const score = ev.chinChon ? -10 : ev.puntos;
+        if (score < mejorPts) { mejorPts = score; idxGanador = i; }
+        detalles.push(`${a.nombre}: ${ev.chinChon ? 'CHIN CHÓN!' : ev.puntos + ' pts'}`);
+      });
+
+      const ganeYo = (idxGanador === 0);
+      if (ganeYo) {
+        progreso.wins += 1;
+        progreso.xp += 25;
+        while (progreso.xp >= XP_POR_NIVEL) {
+          progreso.xp -= XP_POR_NIVEL;
+          progreso.nivel += 1;
+        }
+        guardarProgreso();
+      }
+
+      document.getElementById('fin-titulo').textContent = evCortador.chinChon
+        ? `${cortador.nombre} hizo ¡CHIN CHÓN!`
+        : `${cortador.nombre} ha cortado`;
+      document.getElementById('fin-ganador').textContent = ganeYo
+        ? '¡Ganaste vos! (+25 XP)'
+        : `Ganó ${partida.asientos[idxGanador].nombre}`;
+      document.getElementById('fin-puntos').textContent = detalles.join('  |  ');
+      abrirModal('modal-fin');
+    }
+  </script>
+</body>
+</html>
