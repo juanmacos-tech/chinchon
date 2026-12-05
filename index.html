@@ -561,6 +561,11 @@
       border-color: #ffe16e;
     }
 
+    .rival-pill.eliminado {
+      opacity: 0.5;
+      border-color: #c74b4b;
+    }
+
     .rival-mini-avatar {
       width: 34px;
       height: 34px;
@@ -838,7 +843,7 @@
     <div class="mesa-bottom">
       <div id="badge-yo" class="badge-yo">
         <span id="yo-avatar-mesa" class="yo-avatar">🟢</span>
-        <span id="yo-nombre-mesa">Jugador</span>
+        <span id="yo-nombre-mesa">Jugador (0 pts)</span>
       </div>
       <button id="btn-cortar" class="btn btn-cortar" onclick="sonarClick(); toggleCortar()">CORTAR</button>
     </div>
@@ -941,7 +946,10 @@
         <li>En cada turno robás 1 carta del <b>MAZO</b> o del <b>POZO</b> y descartás 1 carta.</li>
         <li>Armá <b>piernas</b> (3 o 4 cartas del mismo número) o <b>escaleras</b> del mismo palo (3 o más correlativas).</li>
         <li>El <b>comodín</b> reemplaza cualquier carta para cerrar un juego.</li>
-        <li>Solo podés <b>CORTAR</b> si tenés <b>6 cartas ligadas en juego</b> y la única carta que te queda afuera vale <b>menos de 5</b> (4 o menos), o las 7 ligadas (<b>Chin Chón</b>).</li>
+        <li>Para <b>CORTAR</b> necesitás tener <b>6 cartas ligadas en juego</b> y que solo te quede <b>1 carta fuera de juego</b> con valor de <b>5 o menos</b> (hasta 5 puntos).</li>
+        <li>Hacer <b>CHIN CHÓN</b> te resta <b>10 puntos</b> al acumulado (podés bajar de 0 y quedar en negativo).</li>
+        <li>Si armás una <b>escalera de 7 cartas</b> (incluyendo comodín), hacés <b>CHIN CHÓN y ganás automáticamente</b>.</li>
+        <li>La partida es a <b>101 puntos</b>: con <b>100</b> seguís jugando, y recién con <b>101 o más</b> quedás eliminado.</li>
       </ul>
       <button class="btn btn-small btn-red" style="width:150px;margin-top:10px" onclick="sonarClick(); cerrarModalId('modal-reglas')">CERRAR</button>
     </div>
@@ -1000,10 +1008,10 @@
   <div id="modal-fin" class="modal-backdrop">
     <div class="modal-box">
       <h2 id="fin-titulo">¡Alguien cortó!</h2>
-      <div id="fin-ganador" style="font-size:22px;font-weight:900;color:#73f09b;margin-bottom:10px">¡Ganaste vos!</div>
+      <div id="fin-ganador" style="font-size:21px;font-weight:900;color:#73f09b;margin-bottom:10px">¡Ganaste vos!</div>
       <p id="fin-puntos" style="text-align:center;font-weight:700"></p>
       <div style="display:flex;gap:10px;justify-content:center;margin-top:16px">
-        <button class="btn btn-small btn-green" style="height:46px" onclick="sonarClick(); cerrarModalId('modal-fin'); reiniciarPartidaActual()">JUGAR DE NUEVO</button>
+        <button id="btn-fin-continuar" class="btn btn-small btn-green" style="height:46px" onclick="sonarClick(); cerrarModalId('modal-fin'); continuarOreiniciarPartida()">VOLVER A JUGAR</button>
         <button class="btn btn-small btn-dark" style="height:46px" onclick="sonarClick(); cerrarModalId('modal-fin'); salirDeMesa()">MENÚ / SALAS</button>
       </div>
     </div>
@@ -1014,7 +1022,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
   <script>
-    // Configuración de Firebase Realtime Database
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyB3w5RS1lqF93DM6Yy5Rcjwx7O5IP74Ops",
       authDomain: "chin-chon.firebaseapp.com",
@@ -1036,14 +1043,12 @@
       console.error('Error iniciando Firebase:', err);
     }
 
-    // Identificador único de esta sesión de jugador en Firebase
     let miPlayerId = sessionStorage.getItem('chinchon_pid');
     if (!miPlayerId) {
       miPlayerId = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
       sessionStorage.setItem('chinchon_pid', miPlayerId);
     }
 
-    // Perfil guardado (nombre + foto) y estado de primera vez
     let perfil = JSON.parse(localStorage.getItem('chinchon_perfil') || 'null');
     if (!perfil || typeof perfil !== 'object') {
       perfil = { nombre: '', foto: '', configurado: false };
@@ -1171,10 +1176,10 @@
       }
     }
 
-    function actualizarBadgeJugador(nombreMostrado) {
+    function actualizarBadgeJugador(textoMostrado) {
       const nomEl = document.getElementById('yo-nombre-mesa');
       const avEl = document.getElementById('yo-avatar-mesa');
-      const texto = nombreMostrado || perfil.nombre || 'Jugador';
+      const texto = textoMostrado || (perfil.nombre || 'Jugador');
       if (nomEl) nomEl.textContent = texto;
       if (avEl) {
         avEl.innerHTML = '';
@@ -1190,7 +1195,6 @@
     }
     actualizarBadgeJugador();
 
-    // Resuelve nombres duplicados en una misma sala: si hay 2+ iguales, agrega #1, #2, etc.
     function resolverNombresEnSala(listaNombresBase) {
       const conteoTotal = {};
       listaNombresBase.forEach(n => {
@@ -1211,7 +1215,7 @@
     }
 
     // =========================================================================
-    // MULTIPLAYER EN TIEMPO REAL CON FIREBASE REALTIME DATABASE
+    // MULTIPLAYER EN TIEMPO REAL + TRANSFERENCIA DE HOST + REEMPLAZO POR BOT
     // =========================================================================
     let salasMap = {};
     let tipoSalaCrear = 'PUBLICA';
@@ -1231,6 +1235,79 @@
         .sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
     }
 
+    function configurarDesconexionSala(salaId, esHost) {
+      if (!db || !salaId) return;
+      const jugRef = db.ref(`salas/${salaId}/jugadores/${miPlayerId}`);
+      jugRef.onDisconnect().cancel().catch(() => {});
+      jugRef.onDisconnect().remove().catch(() => {});
+
+      const hostRef = db.ref(`salas/${salaId}/hostId`);
+      hostRef.onDisconnect().cancel().catch(() => {});
+      if (esHost) {
+        // Si el host cierra la pestaña/página, cede el host al siguiente jugador o borra la sala si queda vacía
+        hostRef.onDisconnect().set('__TRANSFER_PENDING__').catch(() => {});
+      }
+    }
+
+    function gestionarTransferenciaHostSiHaceFalta(salaId, sala) {
+      if (!db || !salaId || !sala) return;
+      const jugs = obtenerListaJugadoresSala(sala);
+      if (jugs.length === 0) {
+        db.ref(`salas/${salaId}`).remove().catch(() => {});
+        return;
+      }
+      if (!sala.hostId || sala.hostId === '__TRANSFER_PENDING__' || !jugs.some(j => j.pid === sala.hostId)) {
+        const nuevoHost = jugs[0];
+        if (nuevoHost.pid === miPlayerId) {
+          db.ref(`salas/${salaId}/hostId`).set(miPlayerId).then(() => {
+            configurarDesconexionSala(salaId, true);
+          }).catch(() => {});
+        }
+      }
+    }
+
+    function reemplazarJugadorDesconectadoEnPartida(salaId, sala) {
+      if (!db || !salaId || !sala || sala.estado !== 'JUGANDO' || !sala.partida) return;
+      const p = sala.partida;
+      const asientos = Array.isArray(p.asientos) ? p.asientos : (p.asientos ? Object.values(p.asientos) : []);
+      if (asientos.length === 0) return;
+
+      const jugsActuales = obtenerListaJugadoresSala(sala);
+      const idsPresentes = new Set(jugsActuales.map(j => j.pid));
+      const hostEfectivo = jugsActuales.some(j => j.pid === sala.hostId)
+        ? sala.hostId
+        : (jugsActuales[0] ? jugsActuales[0].pid : null);
+
+      if (hostEfectivo !== miPlayerId) return;
+
+      let huboCambio = false;
+      const asientosActualizados = asientos.map((a, idx) => {
+        if (!a.esBot && a.pid && !idsPresentes.has(a.pid)) {
+          huboCambio = true;
+          const ptsHeredados = Number(a.puntaje || 0);
+          return {
+            pid: 'sustituto_' + idx + '_' + Date.now(),
+            nombreBase: `${a.nombreBase || a.nombre || 'Jugador'} (Bot)`,
+            nombre: `${a.nombre || 'Jugador'} (Bot)`,
+            esBot: true,
+            esSustituto: true,
+            dif: 'PRO',
+            foto: '',
+            puntaje: ptsHeredados,
+            eliminado: ptsHeredados >= 101,
+            mano: Array.isArray(a.mano) ? a.mano : (a.mano ? Object.values(a.mano) : [])
+          };
+        }
+        return a;
+      });
+
+      if (huboCambio) {
+        const resueltos = resolverNombresEnSala(asientosActualizados.map(a => a.nombreBase));
+        asientosActualizados.forEach((a, i) => { a.nombre = resueltos[i]; });
+        db.ref(`salas/${salaId}/partida/asientos`).set(asientosActualizados).catch(() => {});
+      }
+    }
+
     function suscribirSalasFirebase() {
       if (!db || escuchandoSalas) return;
       escuchandoSalas = true;
@@ -1246,6 +1323,11 @@
       db.ref('salas').on('value', snap => {
         salasMap = snap.val() || {};
         renderLobbySalas();
+
+        Object.entries(salasMap).forEach(([sid, sdata]) => {
+          gestionarTransferenciaHostSiHaceFalta(sid, sdata);
+          reemplazarJugadorDesconectadoEnPartida(sid, sdata);
+        });
 
         if (salaActualId) {
           const sala = salasMap[salaActualId];
@@ -1418,7 +1500,7 @@
 
       nuevaRef.set(payload).then(() => {
         salaActualId = salaId;
-        db.ref(`salas/${salaId}/jugadores/${miPlayerId}`).onDisconnect().remove();
+        configurarDesconexionSala(salaId, true);
         cerrarModalId('modal-crear-sala');
         renderDetalleSala(salaId);
         abrirModal('modal-detalle-sala');
@@ -1479,7 +1561,7 @@
         joinedAt: Date.now()
       }).then(() => {
         salaActualId = salaId;
-        jugadorRef.onDisconnect().remove();
+        configurarDesconexionSala(salaId, false);
         renderDetalleSala(salaId);
         abrirModal('modal-detalle-sala');
       }).catch(err => console.error('Error entrando a sala:', err));
@@ -1538,7 +1620,7 @@
       if (esperaEl) {
         if (soyHost) {
           esperaEl.textContent = jugs.length < cap
-            ? `Podés esperar más jugadores o empezar ahora (se completa con bots).`
+            ? 'Podés esperar más jugadores o empezar ahora (se completa con bots).'
             : `¡Sala llena (${cap}/${cap})! Ya podés empezar.`;
         } else {
           esperaEl.textContent = 'Esperando a que el creador de la sala inicie la partida...';
@@ -1549,11 +1631,18 @@
     function salirDeSalaLobby() {
       if (db && salaActualId) {
         const s = salasMap[salaActualId];
-        const jugs = obtenerListaJugadoresSala(s);
-        if (jugs.length <= 1) {
+        const jugs = obtenerListaJugadoresSala(s).filter(j => j.pid !== miPlayerId);
+        db.ref(`salas/${salaActualId}/jugadores/${miPlayerId}`).onDisconnect().cancel().catch(() => {});
+        db.ref(`salas/${salaActualId}/hostId`).onDisconnect().cancel().catch(() => {});
+
+        if (jugs.length === 0) {
           db.ref(`salas/${salaActualId}`).remove().catch(() => {});
         } else {
-          db.ref(`salas/${salaActualId}/jugadores/${miPlayerId}`).remove().catch(() => {});
+          const updates = { [`jugadores/${miPlayerId}`]: null };
+          if (s && s.hostId === miPlayerId) {
+            updates.hostId = jugs[0].pid;
+          }
+          db.ref(`salas/${salaActualId}`).update(updates).catch(() => {});
         }
       }
       salaActualId = null;
@@ -1561,7 +1650,15 @@
       renderLobbySalas();
     }
 
-    function empezarPartidaDesdeSala() {
+    function construirManoParaAsiento(mazo) {
+      const mano = [];
+      for (let k = 0; k < 7; k++) {
+        if (mazo.length > 0) mano.push(mazo.pop());
+      }
+      return mano;
+    }
+
+    function empezarPartidaDesdeSala(mantenerPuntajes = false) {
       if (!db || !salaActualId) return;
       const s = salasMap[salaActualId];
       if (!s) return;
@@ -1570,15 +1667,44 @@
       const cap = Number(s.capacidad) || 2;
       const mazo = crearMazo();
 
-      const asientos = jugs.map(j => ({
-        pid: j.pid,
-        nombreBase: j.nombreBase || 'Jugador',
-        nombre: j.nombreBase || 'Jugador',
-        esBot: false,
-        dif: 'NOOB',
-        foto: j.foto || '',
-        mano: []
-      }));
+      const prevAsientos = (mantenerPuntajes && s.partida && s.partida.asientos)
+        ? (Array.isArray(s.partida.asientos) ? s.partida.asientos : Object.values(s.partida.asientos))
+        : [];
+
+      const asientos = jugs.map(j => {
+        const previo = prevAsientos.find(pa => pa.pid === j.pid);
+        return {
+          pid: j.pid,
+          nombreBase: j.nombreBase || 'Jugador',
+          nombre: j.nombreBase || 'Jugador',
+          esBot: false,
+          esSustituto: false,
+          dif: 'NOOB',
+          foto: j.foto || '',
+          puntaje: previo ? Number(previo.puntaje || 0) : 0,
+          eliminado: false,
+          mano: construirManoParaAsiento(mazo)
+        };
+      });
+
+      // Mantiene bots sustitutos si ya había alguno en la partida anterior
+      prevAsientos.forEach(pa => {
+        if (pa.esBot && asientos.length < cap) {
+          const pts = Number(pa.puntaje || 0);
+          asientos.push({
+            pid: pa.pid || ('bot_' + asientos.length),
+            nombreBase: pa.nombreBase || 'BOT PRO',
+            nombre: pa.nombre || 'BOT PRO',
+            esBot: true,
+            esSustituto: Boolean(pa.esSustituto),
+            dif: pa.dif || 'PRO',
+            foto: '',
+            puntaje: pts,
+            eliminado: pts >= 101,
+            mano: construirManoParaAsiento(mazo)
+          });
+        }
+      });
 
       while (asientos.length < cap) {
         asientos.push({
@@ -1586,17 +1712,17 @@
           nombreBase: 'BOT PRO',
           nombre: 'BOT PRO',
           esBot: true,
+          esSustituto: false,
           dif: 'PRO',
           foto: '',
-          mano: []
+          puntaje: 0,
+          eliminado: false,
+          mano: construirManoParaAsiento(mazo)
         });
       }
 
       const resueltos = resolverNombresEnSala(asientos.map(a => a.nombreBase));
-      asientos.forEach((a, i) => {
-        a.nombre = resueltos[i];
-        for (let k = 0; k < 7; k++) a.mano.push(mazo.pop());
-      });
+      asientos.forEach((a, i) => { a.nombre = resueltos[i]; });
 
       const partidaData = {
         mazo,
@@ -1618,8 +1744,10 @@
       const p = sala.partida;
       if (!p || !p.asientos) return;
 
-      const asientosNorm = p.asientos.map(a => ({
+      const asientosNorm = (Array.isArray(p.asientos) ? p.asientos : Object.values(p.asientos)).map(a => ({
         ...a,
+        puntaje: Number(a.puntaje || 0),
+        eliminado: Boolean(a.eliminado) || Number(a.puntaje || 0) >= 101,
         mano: Array.isArray(a.mano) ? a.mano : (a.mano ? Object.values(a.mano) : [])
       }));
       const mazoNorm = Array.isArray(p.mazo) ? p.mazo : (p.mazo ? Object.values(p.mazo) : []);
@@ -1628,11 +1756,16 @@
       let miSeatIdx = asientosNorm.findIndex(a => a.pid === miPlayerId);
       if (miSeatIdx < 0) miSeatIdx = 0;
 
+      const jugsActuales = obtenerListaJugadoresSala(sala);
+      const hostEfectivo = jugsActuales.some(j => j.pid === sala.hostId)
+        ? sala.hostId
+        : (jugsActuales[0] ? jugsActuales[0].pid : sala.hostId);
+
       const estabaEnMesa = document.getElementById('screen-mesa').classList.contains('active');
       partida = {
         online: true,
         salaId,
-        hostId: sala.hostId,
+        hostId: hostEfectivo,
         miSeatIdx,
         mazo: mazoNorm,
         pozo: pozoNorm,
@@ -1651,10 +1784,9 @@
       renderMesa();
 
       if (partida.terminada && partida.finInfo && !document.getElementById('modal-fin').classList.contains('active')) {
-        mostrarModalFinOnline(partida.finInfo);
+        mostrarModalFin(partida.finInfo);
       }
 
-      // Si es turno de un bot en sala online, el host lo ejecuta y publica en Firebase
       if (!partida.terminada && partida.hostId === miPlayerId && partida.asientos[partida.turno]?.esBot) {
         setTimeout(() => {
           if (partida && partida.online && !partida.terminada && partida.asientos[partida.turno]?.esBot) {
@@ -1680,11 +1812,18 @@
     function salirDeMesa() {
       if (partida && partida.online && db && salaActualId) {
         const s = salasMap[salaActualId];
-        const jugs = obtenerListaJugadoresSala(s);
-        if (jugs.length <= 1) {
+        const jugs = obtenerListaJugadoresSala(s).filter(j => j.pid !== miPlayerId);
+        db.ref(`salas/${salaActualId}/jugadores/${miPlayerId}`).onDisconnect().cancel().catch(() => {});
+        db.ref(`salas/${salaActualId}/hostId`).onDisconnect().cancel().catch(() => {});
+
+        if (jugs.length === 0) {
           db.ref(`salas/${salaActualId}`).remove().catch(() => {});
         } else {
-          db.ref(`salas/${salaActualId}/jugadores/${miPlayerId}`).remove().catch(() => {});
+          const updates = { [`jugadores/${miPlayerId}`]: null };
+          if (s && s.hostId === miPlayerId) {
+            updates.hostId = jugs[0].pid;
+          }
+          db.ref(`salas/${salaActualId}`).update(updates).catch(() => {});
         }
         salaActualId = null;
         partida = null;
@@ -1695,16 +1834,27 @@
       irA('screen-bots');
     }
 
-    function reiniciarPartidaActual() {
+    function continuarOreiniciarPartida() {
       if (partida && partida.online) {
-        if (partida.hostId === miPlayerId) {
-          empezarPartidaDesdeSala();
+        if (partida.finInfo && partida.finInfo.matchOver) {
+          if (partida.hostId === miPlayerId) {
+            empezarPartidaDesdeSala(false);
+          } else {
+            salirDeMesa();
+          }
         } else {
-          salirDeMesa();
+          if (partida.hostId === miPlayerId) {
+            empezarPartidaDesdeSala(true);
+          }
         }
         return;
       }
-      iniciarPartidaBot();
+
+      if (partida && partida.finInfo && partida.finInfo.matchOver) {
+        iniciarPartidaBot();
+      } else {
+        iniciarPartidaBot(true);
+      }
     }
 
     // =========================================================================
@@ -2166,7 +2316,7 @@
     }
 
     // =========================================================================
-    // MOTOR DE CHIN CHÓN Y REGLA ESTRICTA DE CORTE
+    // MOTOR DE CHIN CHÓN, ESCALERA DE 7, CORTE <= 5 Y PUNTAJE A 101
     // =========================================================================
     const PALOS = ['Oro', 'Copa', 'Espada', 'Basto'];
 
@@ -2188,6 +2338,30 @@
     function valorSuelta(c) {
       if (c.comodin) return 25;
       return Math.min(c.num, 10);
+    }
+
+    // Verifica escalera de 7 cartas (incluyendo comodín)
+    function tieneEscaleraDeSiete(mano) {
+      if (!Array.isArray(mano) || mano.length !== 7) return false;
+      const comodines = mano.filter(c => c.comodin).length;
+      const normales = mano.filter(c => !c.comodin);
+      if (comodines > 1) return false;
+
+      for (const palo of PALOS) {
+        const delPalo = normales.filter(c => c.palo === palo);
+        if (delPalo.length !== normales.length) continue;
+
+        for (let ini = 1; ini <= 6; ini++) {
+          const fin = ini + 6;
+          const nums = delPalo.map(c => c.num);
+          if (new Set(nums).size !== nums.length) continue;
+          const todosEnRango = nums.every(n => n >= ini && n <= fin);
+          if (todosEnRango && (nums.length + comodines === 7)) {
+            return true;
+          }
+        }
+      }
+      return false;
     }
 
     function generarCombos(mano) {
@@ -2253,8 +2427,10 @@
       return combos;
     }
 
-    // Evalúa las combinaciones posibles: calcula los puntos mínimos sueltos Y verifica si
-    // existe una combinación válida para cortar (7 ligadas = Chin Chón, o 6 ligadas + 1 suelta < 5).
+    // Reglas:
+    // - Escalera de 7 cartas (incl. comodín) => Chin Chón + victoria automática
+    // - 7 ligadas (sin puntos sueltos) => Chin Chón (-10 pts al acumulado)
+    // - 6 cartas ligadas en juego + 1 carta suelta <= 5 puntos => corte válido
     function evaluarMano(mano) {
       const n = mano.length;
       const combos = generarCombos(mano);
@@ -2276,7 +2452,7 @@
         if (n === 7) {
           if (usadas === 7 && sueltos === 0) {
             puedeCortarMano = true;
-          } else if (usadas === 6 && sueltos < 5) {
+          } else if (usadas === 6 && sueltos <= 5) {
             puedeCortarMano = true;
           }
         }
@@ -2288,8 +2464,18 @@
         }
       }
       buscar(0, 0, 0);
-      const esChinChon = (n === 7 && mejorUsadas === 7 && mejorPts === 0);
-      return { puntos: mejorPts, usadas: mejorUsadas, chinChon: esChinChon, puedeCortar: puedeCortarMano };
+
+      const escaleraSiete = (n === 7) && tieneEscaleraDeSiete(mano);
+      const esChinChon = escaleraSiete || (n === 7 && mejorUsadas === 7 && mejorPts === 0);
+      if (escaleraSiete) puedeCortarMano = true;
+
+      return {
+        puntos: mejorPts,
+        usadas: mejorUsadas,
+        chinChon: esChinChon,
+        victoriaDirecta: escaleraSiete,
+        puedeCortar: puedeCortarMano
+      };
     }
 
     let partida = null;
@@ -2304,25 +2490,42 @@
       });
     }
 
-    function iniciarPartidaBot() {
+    function iniciarPartidaBot(mantenerPuntajes = false) {
       const mazo = crearMazo();
       const nombreJugadorBase = perfil.nombre || 'Jugador';
+      const prev = (mantenerPuntajes && partida && partida.asientos) ? partida.asientos : [];
+
+      const ptsYo = prev[0] ? Number(prev[0].puntaje || 0) : 0;
       const asientos = [{
         pid: miPlayerId,
         nombreBase: nombreJugadorBase,
         nombre: nombreJugadorBase,
         esBot: false,
+        esSustituto: false,
         foto: perfil.foto || '',
-        mano: []
+        puntaje: ptsYo,
+        eliminado: ptsYo >= 101,
+        mano: construirManoParaAsiento(mazo)
       }];
+
       for (let i = 1; i < capacidadMesa; i++) {
         const baseBot = `BOT ${botDif}`;
-        asientos.push({ pid: 'bot_' + i, nombreBase: baseBot, nombre: baseBot, esBot: true, dif: botDif, mano: [] });
+        const ptsBot = prev[i] ? Number(prev[i].puntaje || 0) : 0;
+        asientos.push({
+          pid: 'bot_' + i,
+          nombreBase: baseBot,
+          nombre: baseBot,
+          esBot: true,
+          esSustituto: false,
+          dif: botDif,
+          puntaje: ptsBot,
+          eliminado: ptsBot >= 101,
+          mano: construirManoParaAsiento(mazo)
+        });
       }
 
-      asientos.forEach(a => {
-        for (let k = 0; k < 7; k++) a.mano.push(mazo.pop());
-      });
+      const primerTurnoActivo = Math.max(0, asientos.findIndex(a => !a.eliminado));
+
       partida = {
         online: false,
         salaId: null,
@@ -2330,15 +2533,20 @@
         mazo,
         pozo: [mazo.pop()],
         asientos,
-        turno: 0,
+        turno: primerTurnoActivo,
         fase: 'ROBAR',
-        terminada: false
+        terminada: false,
+        finInfo: null
       };
       recalcularNombresPartida();
       modoCortar = false;
       sonarCarta();
       irA('screen-mesa');
       renderMesa();
+
+      if (partida.asientos[partida.turno].esBot) {
+        setTimeout(ejecutarTurnoBot, 700);
+      }
     }
 
     function robarDelMazo() {
@@ -2355,8 +2563,6 @@
       return partida.mazo.pop();
     }
 
-    // Devuelve los índices de las cartas de la mano de 8 que al descartarlas dejan
-    // 6 cartas ligadas en juego y la restante < 5 puntos (o 7 ligadas para Chin Chón).
     function indicesCorteValidos(mano) {
       const validos = new Set();
       if (mano.length !== 8) return validos;
@@ -2413,31 +2619,38 @@
       if (!partida) return;
       const miIdx = partida.miSeatIdx || 0;
       const yo = partida.asientos[miIdx];
-      const esMiTurno = (partida.turno === miIdx && !partida.terminada);
+      const ptsYo = Number(yo.puntaje || 0);
+      const esMiTurno = (partida.turno === miIdx && !partida.terminada && !yo.eliminado);
 
-      actualizarBadgeJugador(yo.nombre);
+      actualizarBadgeJugador(`${yo.nombre} (${ptsYo} pts)`);
 
       const rivBar = document.getElementById('rivales-bar');
       rivBar.innerHTML = '';
       partida.asientos.forEach((r, idx) => {
         if (idx === miIdx) return;
+        const ptsR = Number(r.puntaje || 0);
+        const elim = Boolean(r.eliminado) || ptsR >= 101;
         const pill = document.createElement('div');
-        pill.className = 'rival-pill' + (partida.turno === idx && !partida.terminada ? ' turno' : '');
+        pill.className = 'rival-pill'
+          + (partida.turno === idx && !partida.terminada ? ' turno' : '')
+          + (elim ? ' eliminado' : '');
         pill.appendChild(crearMiniAvatarRival(r));
         const txt = document.createElement('span');
-        txt.textContent = `${r.nombre} (${r.mano.length})`;
+        txt.textContent = `${r.nombre} · ${ptsR} pts (${elim ? 'OUT' : r.mano.length + 'c'})`;
         pill.appendChild(txt);
         rivBar.appendChild(pill);
       });
 
       const lbl = document.getElementById('estado-turno');
-      if (modoCortar) lbl.textContent = 'Tocá una carta iluminada para CORTAR';
+      if (yo.eliminado) lbl.textContent = `Quedaste fuera (${ptsYo} pts ≥ 101). Mirando el cierre...`;
+      else if (modoCortar) lbl.textContent = 'Tocá una carta iluminada para CORTAR';
       else if (esMiTurno) {
         lbl.textContent = partida.fase === 'ROBAR'
           ? 'Tu turno: ROBÁ del mazo o del pozo'
           : 'Tu turno: TIRÁ una carta de tu mano';
       } else {
-        lbl.textContent = `Turno de ${partida.asientos[partida.turno].nombre}...`;
+        const actual = partida.asientos[partida.turno];
+        lbl.textContent = `Turno de ${actual ? actual.nombre : 'rival'}...`;
       }
 
       const validosCorte = (esMiTurno && partida.fase === 'TIRAR') ? indicesCorteValidos(yo.mano) : new Set();
@@ -2506,7 +2719,14 @@
     }
 
     function avanzarTurno() {
-      partida.turno = (partida.turno + 1) % partida.asientos.length;
+      const total = partida.asientos.length;
+      let next = (partida.turno + 1) % total;
+      let pasos = 0;
+      while (pasos < total && (partida.asientos[next].eliminado || Number(partida.asientos[next].puntaje || 0) >= 101)) {
+        next = (next + 1) % total;
+        pasos++;
+      }
+      partida.turno = next;
       partida.fase = 'ROBAR';
       if (partida.online) {
         publicarEstadoPartidaOnline();
@@ -2517,21 +2737,76 @@
       }
     }
 
+    // =========================================================================
+    // IA DEL BOT PRO
+    // =========================================================================
+    function esBuenRoboPro(manoActual, cartaPozo) {
+      if (!cartaPozo) return false;
+      const ptsAntes = evaluarMano(manoActual).puntos;
+      const conPozo = [...manoActual, cartaPozo];
+      const evConPozo = evaluarMano(conPozo);
+
+      if (evConPozo.victoriaDirecta || evConPozo.puedeCortar) return true;
+
+      for (let d = 0; d < conPozo.length; d++) {
+        const sub = conPozo.filter((_, j) => j !== d);
+        if (evaluarMano(sub).puntos < ptsAntes) return true;
+      }
+
+      if (cartaPozo.comodin) return true;
+
+      // Verifica si arma pareja del mismo número o conector del mismo palo
+      const tieneMatch = manoActual.some(c => {
+        if (c.comodin) return false;
+        if (c.num === cartaPozo.num) return true;
+        if (c.palo === cartaPozo.palo && Math.abs(c.num - cartaPozo.num) <= 2) return true;
+        return false;
+      });
+      return tieneMatch && valorSuelta(cartaPozo) <= 7;
+    }
+
+    function elegirDescartePro(mano) {
+      let mejorIdx = 0;
+      let mejorCosto = Infinity;
+
+      for (let i = 0; i < mano.length; i++) {
+        const c = mano[i];
+        const resto = mano.filter((_, j) => j !== i);
+        const ev = evaluarMano(resto);
+
+        // Si al tirar esta carta corta de forma válida, la elegimos al toque
+        if (ev.puedeCortar) return i;
+
+        let conexiones = 0;
+        if (!c.comodin) {
+          resto.forEach(otra => {
+            if (otra.comodin) return;
+            if (otra.num === c.num) conexiones += 2;
+            if (otra.palo === c.palo && Math.abs(otra.num - c.num) === 1) conexiones += 2;
+            else if (otra.palo === c.palo && Math.abs(otra.num - c.num) === 2) conexiones += 1;
+          });
+        }
+
+        // Queremos descartar cartas altas sin conexión y conservar las bajas o conectadas
+        const puntajeDescarte = (ev.puntos * 3) - (conexiones * 6) - (valorSuelta(c) * 1.4);
+        if (puntajeDescarte < mejorCosto) {
+          mejorCosto = puntajeDescarte;
+          mejorIdx = i;
+        }
+      }
+      return mejorIdx;
+    }
+
     function ejecutarTurnoBot() {
       if (!partida || partida.terminada) return;
       const idx = partida.turno;
       const bot = partida.asientos[idx];
-      if (!bot.esBot) return;
+      if (!bot || !bot.esBot || bot.eliminado) return;
 
       let roboPozo = false;
       const tope = partida.pozo[partida.pozo.length - 1];
       if (tope && bot.dif === 'PRO') {
-        const ptsAntes = evaluarMano(bot.mano).puntos;
-        const copia = [...bot.mano, tope];
-        for (let d = 0; d < copia.length; d++) {
-          const sub = copia.filter((_, j) => j !== d);
-          if (evaluarMano(sub).puntos < ptsAntes) { roboPozo = true; break; }
-        }
+        roboPozo = esBuenRoboPro(bot.mano, tope);
       }
 
       if (roboPozo) bot.mano.push(partida.pozo.pop());
@@ -2547,23 +2822,23 @@
       setTimeout(() => {
         if (!partida || partida.terminada || partida.turno !== idx) return;
         let mejorDesc = 0;
-        let mejorScore = Infinity;
 
         if (bot.dif === 'PRO') {
-          for (let d = 0; d < bot.mano.length; d++) {
-            const sub = bot.mano.filter((_, j) => j !== d);
-            const ev = evaluarMano(sub);
-            const sc = ev.chinChon ? -100 : (ev.puedeCortar ? ev.puntos - 20 : ev.puntos);
-            if (sc < mejorScore) { mejorScore = sc; mejorDesc = d; }
-          }
+          mejorDesc = elegirDescartePro(bot.mano);
         } else {
-          mejorDesc = Math.floor(Math.random() * bot.mano.length);
+          // Bot Noob: prioriza tirar una carta alta si no está en juego
+          let altaIdx = 0;
+          let maxVal = -1;
+          bot.mano.forEach((c, i) => {
+            const v = valorSuelta(c);
+            if (v > maxVal) { maxVal = v; altaIdx = i; }
+          });
+          mejorDesc = altaIdx;
         }
 
         const tirada = bot.mano.splice(mejorDesc, 1)[0];
         const evFinal = evaluarMano(bot.mano);
 
-        // Solo corta si cumple la regla estricta: 6 ligadas + 1 suelta < 5, o Chin Chón
         if (evFinal.puedeCortar) finalizarPartida(idx, tirada);
         else {
           sonarCarta();
@@ -2573,13 +2848,13 @@
       }, 650);
     }
 
-    function mostrarModalFinOnline(finInfo) {
+    function mostrarModalFin(finInfo) {
       if (!finInfo || !partida) return;
       const miIdx = partida.miSeatIdx || 0;
       const ganeYo = (finInfo.idxGanador === miIdx);
       sonarCorte(Boolean(finInfo.esChinChon));
 
-      if (ganeYo) {
+      if (ganeYo && !finInfo.victoriaSinPremio) {
         progreso.wins += 1;
         progreso.xp += 25;
         while (progreso.xp >= XP_POR_NIVEL) {
@@ -2589,10 +2864,13 @@
         guardarProgreso();
       }
 
+      const btnCont = document.getElementById('btn-fin-continuar');
+      if (btnCont) {
+        btnCont.textContent = finInfo.matchOver ? 'NUEVA PARTIDA' : 'SIGUIENTE MANO';
+      }
+
       document.getElementById('fin-titulo').textContent = finInfo.titulo;
-      document.getElementById('fin-ganador').textContent = ganeYo
-        ? '¡Ganaste vos! (+25 XP)'
-        : `Ganó ${finInfo.nombreGanador}`;
+      document.getElementById('fin-ganador').textContent = finInfo.ganadorTexto;
       document.getElementById('fin-puntos').textContent = finInfo.detallesTexto;
       abrirModal('modal-fin');
     }
@@ -2603,25 +2881,89 @@
 
       const cortador = partida.asientos[idxCortador];
       const evCortador = evaluarMano(cortador.mano);
+      const esEscaleraSiete = Boolean(evCortador.victoriaDirecta);
 
-      let mejorPts = Infinity;
-      let idxGanador = idxCortador;
       const detalles = [];
-
       partida.asientos.forEach((a, i) => {
+        const ptsPrev = Number(a.puntaje || 0);
+        if (a.eliminado || ptsPrev >= 101) {
+          a.eliminado = true;
+          detalles.push(`${a.nombre}: ${ptsPrev} pts (OUT)`);
+          return;
+        }
+
         const ev = evaluarMano(a.mano);
-        const score = ev.chinChon ? -10 : ev.puntos;
-        if (score < mejorPts) { mejorPts = score; idxGanador = i; }
-        detalles.push(`${a.nombre}: ${ev.chinChon ? 'CHIN CHÓN!' : ev.puntos + ' pts'}`);
+        let delta = 0;
+        if (i === idxCortador && ev.chinChon) {
+          delta = -10;
+        } else if (i === idxCortador) {
+          delta = 0;
+        } else {
+          delta = ev.puntos;
+        }
+
+        const nuevoTotal = ptsPrev + delta;
+        a.puntaje = nuevoTotal;
+        if (nuevoTotal >= 101) {
+          a.eliminado = true;
+        }
+
+        const marcaChin = (i === idxCortador && ev.chinChon) ? ' (CHIN CHÓN -10)' : '';
+        detalles.push(`${a.nombre}: ${nuevoTotal} pts${marcaChin}`);
       });
+
+      const vivos = partida.asientos.filter(a => !a.eliminado);
+      let idxGanador = idxCortador;
+      let matchOver = false;
+
+      if (esEscaleraSiete) {
+        idxGanador = idxCortador;
+        matchOver = true;
+      } else if (vivos.length <= 1) {
+        matchOver = true;
+        if (vivos.length === 1) {
+          idxGanador = partida.asientos.indexOf(vivos[0]);
+        } else {
+          let menorPts = Infinity;
+          partida.asientos.forEach((a, i) => {
+            if (Number(a.puntaje || 0) < menorPts) {
+              menorPts = Number(a.puntaje || 0);
+              idxGanador = i;
+            }
+          });
+        }
+      }
+
+      const ganadorAsiento = partida.asientos[idxGanador];
+      const victoriaSinPremio = Boolean(ganadorAsiento && ganadorAsiento.esSustituto);
+
+      let titulo = `${cortador.nombre} ha cortado`;
+      if (esEscaleraSiete) {
+        titulo = `¡${cortador.nombre} armó ESCALERA DE 7 y ganó!`;
+      } else if (evCortador.chinChon) {
+        titulo = `¡${cortador.nombre} hizo CHIN CHÓN (-10 pts)!`;
+      }
+
+      let ganadorTexto = '';
+      if (matchOver) {
+        if (idxGanador === (partida.miSeatIdx || 0)) {
+          ganadorTexto = victoriaSinPremio
+            ? '¡Ganaste la partida!'
+            : '¡Ganaste la partida! (+25 XP)';
+        } else {
+          ganadorTexto = `Ganó la partida: ${ganadorAsiento.nombre}`;
+        }
+      } else {
+        ganadorTexto = `Fin de mano · Límite: 101 pts`;
+      }
 
       const finInfo = {
         idxGanador,
-        nombreGanador: partida.asientos[idxGanador].nombre,
+        matchOver,
+        victoriaSinPremio,
         esChinChon: evCortador.chinChon,
-        titulo: evCortador.chinChon
-          ? `${cortador.nombre} hizo ¡CHIN CHÓN!`
-          : `${cortador.nombre} ha cortado`,
+        titulo,
+        ganadorTexto,
         detallesTexto: detalles.join('  |  ')
       };
       partida.finInfo = finInfo;
@@ -2630,7 +2972,7 @@
         publicarEstadoPartidaOnline();
       }
       renderMesa();
-      mostrarModalFinOnline(finInfo);
+      mostrarModalFin(finInfo);
     }
   </script>
 </body>
