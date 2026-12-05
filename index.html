@@ -642,7 +642,7 @@
   <div id="modal-usuario" class="modal-backdrop" onclick="cerrarModal(event, 'modal-usuario')">
     <div class="modal-box">
       <h2>ELEGÍ TU NOMBRE</h2>
-      <p style="text-align:center;font-size:13px;opacity:0.9">Solo se usa durante tu sesión actual y no queda guardado al salir.</p>
+      <p style="text-align:center;font-size:13px;opacity:0.9">Solo se usa en esta sesión y se borra al salir de la página.</p>
       <input
         id="input-usuario"
         class="user-input"
@@ -712,40 +712,45 @@
   </div>
 
   <script>
-    // Nombre de usuario temporal en memoria (no persiste en localStorage ni base de datos al salir)
+    // Nombre de usuario temporal solo en memoria (no se guarda al abandonar/recargar)
     let usuarioTemporal = '';
 
     function abrirModalUsuario() {
       const inp = document.getElementById('input-usuario');
-      inp.value = usuarioTemporal;
-      abrirModal('modal-usuario');
-      setTimeout(() => inp.focus(), 60);
+      if (inp) {
+        inp.value = usuarioTemporal;
+        abrirModal('modal-usuario');
+        setTimeout(() => inp.focus(), 60);
+      } else {
+        irA('screen-modos');
+      }
     }
 
     function confirmarUsuario() {
       const inp = document.getElementById('input-usuario');
-      const limpio = (inp.value || '').trim().replace(/\s+/g, ' ');
+      const limpio = (inp ? inp.value : '').trim().replace(/\s+/g, ' ');
       usuarioTemporal = limpio || 'Jugador';
       cerrarModalId('modal-usuario');
       irA('screen-modos');
     }
 
-    // Resuelve nombres duplicados en una misma sala: si hay 2+ iguales, agrega #1, #2, etc.
+    // Si en una misma sala hay 2 o más nombres iguales, les agrega #1, #2, etc.
     function resolverNombresEnSala(listaNombresBase) {
       const conteoTotal = {};
       listaNombresBase.forEach(n => {
-        const clave = n.toLowerCase();
+        const clave = String(n || '').toLowerCase();
         conteoTotal[clave] = (conteoTotal[clave] || 0) + 1;
       });
 
       const contadorActual = {};
       return listaNombresBase.map(n => {
-        const clave = n.toLowerCase();
+        const base = String(n || 'Jugador');
+        const clave = base.toLowerCase();
         if (conteoTotal[clave] > 1) {
           contadorActual[clave] = (contadorActual[clave] || 0) + 1;
-          return `${n} #${contadorActual[clave]}`;
+          return `${base} #${contadorActual[clave]}`;
         }
-        return n;
+        return base;
       });
     }
 
@@ -805,9 +810,9 @@
           if (alFallarTodo) alFallarTodo();
           return;
         }
+        imgEl.onerror = probar;
         imgEl.src = encodeURI(rutas[i++]);
       }
-      imgEl.onerror = probar;
       probar();
     }
 
@@ -816,22 +821,22 @@
       if (avNoob) {
         const img = document.createElement('img');
         img.alt = 'Bot Noob';
+        avNoob.innerHTML = '';
+        avNoob.appendChild(img);
         aplicarImagenConFallback(img, CANDIDATOS_BOT_NOOB, () => {
           avNoob.innerHTML = '🤖';
         });
-        avNoob.innerHTML = '';
-        avNoob.appendChild(img);
       }
 
       const avPro = document.getElementById('avatar-pro');
       if (avPro) {
         const img = document.createElement('img');
         img.alt = 'Bot Pro';
+        avPro.innerHTML = '';
+        avPro.appendChild(img);
         aplicarImagenConFallback(img, CANDIDATOS_BOT_PRO, () => {
           avPro.innerHTML = '😎';
         });
-        avPro.innerHTML = '';
-        avPro.appendChild(img);
       }
     }
     montarAvataresBots();
@@ -841,11 +846,11 @@
       span.className = 'rival-mini-avatar';
       const img = document.createElement('img');
       img.alt = dif === 'NOOB' ? 'Bot Noob' : 'Bot Pro';
+      span.appendChild(img);
       const rutas = dif === 'NOOB' ? CANDIDATOS_BOT_NOOB : CANDIDATOS_BOT_PRO;
       aplicarImagenConFallback(img, rutas, () => {
         span.innerHTML = dif === 'NOOB' ? '🤖' : '😎';
       });
-      span.appendChild(img);
       return span;
     }
 
