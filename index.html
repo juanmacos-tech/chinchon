@@ -1283,7 +1283,7 @@
       <div id="fin-ganador" style="font-size:21px;font-weight:900;color:#73f09b;margin-bottom:10px">¡Ganaste vos!</div>
       <p id="fin-puntos" style="text-align:center;font-weight:700"></p>
       <div style="display:flex;gap:10px;justify-content:center;margin-top:16px">
-        <button id="btn-fin-continuar" class="btn btn-small btn-green" style="height:46px" onclick="sonarClick(); cerrarModalId('modal-fin'); continuarOreiniciarPartida()">VOLVER A JUGAR</button>
+        <button id="btn-fin-continuar" class="btn btn-small btn-green" style="height:46px" onclick="sonarClick(); continuarOreiniciarPartida()">VOLVER A JUGAR</button>
         <button class="btn btn-small btn-dark" style="height:46px" onclick="sonarClick(); cerrarModalId('modal-fin'); salirDeMesa()">MENÚ / SALAS</button>
       </div>
     </div>
@@ -1804,10 +1804,14 @@
     let ultimoBotDisparoMs = 0;
 
     function esResponsableDeBotsOnline() {
-      if (!partida || !partida.online || partida.terminada) return false;
+      if (!partida || !partida.online) return false;
       if (partida.hostId === miPlayerId) return true;
       const humanosActivos = partida.asientos.filter(a => !a.esBot && !a.eliminado);
-      return humanosActivos.length > 0 && humanosActivos[0].pid === miPlayerId;
+      if (humanosActivos.length > 0) {
+        return humanosActivos[0].pid === miPlayerId;
+      }
+      const cualquierHumano = partida.asientos.find(a => !a.esBot);
+      return Boolean(cualquierHumano && cualquierHumano.pid === miPlayerId);
     }
 
     function generarCodigoTresDigitos() {
@@ -1923,6 +1927,7 @@
             salaActualId = null;
             desconectarChatSala();
             cerrarModalId('modal-detalle-sala');
+            cerrarModalId('modal-fin');
             if (document.getElementById('screen-mesa').classList.contains('active')) {
               partida = null;
               actualizarVisibilidadChatMesa();
@@ -2305,6 +2310,12 @@
       const s = salasMap[salaActualId];
       if (!s) return;
 
+      cerrarModalId('modal-fin');
+      modoCortar = false;
+      botEnCurso = false;
+      enviandoJugada = false;
+      procesandoTimeoutTurno = false;
+
       const jugs = obtenerListaJugadoresSala(s);
       const cap = Number(s.capacidad) || 2;
       const mazo = crearMazo();
@@ -2365,11 +2376,13 @@
       const resueltos = resolverNombresEnSala(asientos.map(a => a.nombreBase));
       asientos.forEach((a, i) => { a.nombre = resueltos[i]; });
 
+      const primerTurno = Math.max(0, asientos.findIndex(a => !a.eliminado));
+
       const partidaData = {
         mazo,
         pozo: [mazo.pop()],
         asientos,
-        turno: 0,
+        turno: primerTurno,
         turnoInicio: Date.now(),
         fase: 'ROBAR',
         terminada: false,
@@ -2378,6 +2391,7 @@
 
       db.ref(`salas/${salaActualId}`).update({
         estado: 'JUGANDO',
+        siguienteManoSolicitada: null,
         partida: partidaData
       }).catch(err => console.error('Error iniciando partida online:', err));
     }
@@ -2386,6 +2400,19 @@
       if (enviandoJugada) return;
       const p = sala.partida;
       if (!p || !p.asientos) return;
+
+      const jugsActuales = obtenerListaJugadoresSala(sala);
+      const hostEfectivo = jugsActuales.some(j => j.pid === sala.hostId)
+        ? sala.hostId
+        : (jugsActuales[0] ? jugsActuales[0].pid : null);
+
+      if (sala.siguienteManoSolicitada && p.terminada && !(p.finInfo && p.finInfo.matchOver)) {
+        if (hostEfectivo === miPlayerId) {
+          db.ref(`salas/${salaId}/siguienteManoSolicitada`).remove().catch(() => {});
+          empezarPartidaDesdeSala(true);
+          return;
+        }
+      }
 
       const asientosNorm = (Array.isArray(p.asientos) ? p.asientos : Object.values(p.asientos)).map(a => ({
         ...a,
@@ -2399,16 +2426,11 @@
       let miSeatIdx = asientosNorm.findIndex(a => a.pid === miPlayerId);
       if (miSeatIdx < 0) miSeatIdx = 0;
 
-      const jugsActuales = obtenerListaJugadoresSala(sala);
-      const hostEfectivo = jugsActuales.some(j => j.pid === sala.hostId)
-        ? sala.hostId
-        : (jugsActuales[0] ? jugsActuales[0].pid : sala.hostId);
-
       const estabaEnMesa = document.getElementById('screen-mesa').classList.contains('active');
       partida = {
         online: true,
         salaId,
-        hostId: hostEfectivo,
+        hostId: hostEfectivo || sala.hostId,
         miSeatIdx,
         mazo: mazoNorm,
         pozo: pozoNorm,
@@ -2417,7 +2439,7 @@
         turnoInicio: Number(p.turnoInicio) || Date.now(),
         fase: p.fase || 'ROBAR',
         terminada: Boolean(p.terminada),
-        finInfo: p.finInfo || null
+        finInfo: p.terminada ? (p.finInfo || null) : null
       };
 
       suscribirChatSala(salaId);
@@ -2429,6 +2451,15 @@
         sonarCarta();
         irA('screen-mesa');
       }
+
+      if (!partida.terminada) {
+        modoCortar = false;
+        botEnCurso = false;
+        if (document.getElementById('modal-fin').classList.contains('active')) {
+          cerrarModalId('modal-fin');
+        }
+      }
+
       renderMesa();
 
       if (partida.terminada && partida.finInfo && !document.getElementById('modal-fin').classList.contains('active')) {
@@ -2462,6 +2493,7 @@
 
     function salirDeMesa() {
       botEnCurso = false;
+      cerrarModalId('modal-fin');
       if (partida && partida.online && db && salaActualId) {
         const s = salasMap[salaActualId];
         const jugs = obtenerListaJugadoresSala(s).filter(j => j.pid !== miPlayerId);
@@ -2490,17 +2522,21 @@
     }
 
     function continuarOreiniciarPartida() {
+      cerrarModalId('modal-fin');
+      modoCortar = false;
+      botEnCurso = false;
+
       if (partida && partida.online) {
-        if (partida.finInfo && partida.finInfo.matchOver) {
-          if (esResponsableDeBotsOnline()) {
-            empezarPartidaDesdeSala(false);
-          } else {
-            salirDeMesa();
-          }
+        const esMatchOver = Boolean(partida.finInfo && partida.finInfo.matchOver);
+        if (esResponsableDeBotsOnline()) {
+          empezarPartidaDesdeSala(!esMatchOver);
+        } else if (esMatchOver) {
+          salirDeMesa();
         } else {
-          if (esResponsableDeBotsOnline()) {
-            empezarPartidaDesdeSala(true);
+          if (db && partida.salaId && partida.terminada) {
+            db.ref(`salas/${partida.salaId}/siguienteManoSolicitada`).set(Date.now()).catch(() => {});
           }
+          renderMesa();
         }
         return;
       }
