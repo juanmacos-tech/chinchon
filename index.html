@@ -652,9 +652,9 @@
     }
 
     .carta {
-      width: clamp(74px, 20vw, 98px);
-      height: clamp(108px, 29vw, 144px);
-      border-radius: 10px;
+      width: clamp(78px, 8.8vw, 104px);
+      height: clamp(114px, 12.9vw, 152px);
+      border-radius: 11px;
       border: 2px solid #161a16;
       background: #ffffff;
       color: #1a1a1a;
@@ -664,8 +664,8 @@
       justify-content: center;
       overflow: hidden;
       cursor: pointer;
-      box-shadow: 0 5px 10px rgba(0, 0, 0, 0.45);
-      transition: transform 0.12s ease, opacity 0.15s ease;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
+      transition: transform 0.12s ease, opacity 0.15s ease, box-shadow 0.15s ease;
       position: relative;
     }
 
@@ -721,17 +721,54 @@
       transform: translateY(-6px);
     }
 
+    .carta.mover-activa {
+      outline: 2.5px solid #59d9ff;
+      outline-offset: 2px;
+      box-shadow: 0 0 14px rgba(89, 217, 255, 0.85);
+      transform: scale(1.07);
+      z-index: 25;
+    }
+
+    .carta.mover-fantasma {
+      opacity: 0.25;
+    }
+
+    .carta-arrastre-flotante {
+      position: fixed;
+      pointer-events: none;
+      z-index: 90;
+      outline: 2.5px solid #59d9ff;
+      outline-offset: 2px;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.6), 0 0 14px rgba(89, 217, 255, 0.85);
+      transform: translate(-50%, -50%) scale(1.08);
+      transition: none;
+    }
+
     .zona-mano {
       width: 100%;
-      max-width: 780px;
+      max-width: 980px;
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 7px;
+      gap: 8px;
       padding: 4px;
     }
 
+    @media (min-width: 601px) {
+      .zona-mano .carta {
+        width: clamp(82px, 7.1vw, 104px);
+        height: clamp(120px, 10.4vw, 152px);
+      }
+    }
+
     @media (max-width: 600px) {
+      .zona-centro {
+        gap: 20px;
+      }
+      .zona-centro .carta {
+        width: clamp(74px, 20vw, 98px);
+        height: clamp(108px, 29vw, 144px);
+      }
       .zona-mano .carta {
         width: 22vw;
         height: 32vw;
@@ -743,13 +780,20 @@
     .mesa-bottom {
       width: 100%;
       display: flex;
-      align-items: center;
+      align-items: flex-end;
       justify-content: space-between;
       padding: 0 8px;
       gap: 8px;
     }
 
     .mesa-bottom-acciones {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 7px;
+    }
+
+    .mesa-acciones-fila {
       display: flex;
       align-items: center;
       gap: 8px;
@@ -786,6 +830,19 @@
       height: 100%;
       object-fit: cover;
       display: block;
+    }
+
+    .btn-mover {
+      padding: 8px 18px;
+      font-size: 13px;
+      background: linear-gradient(180deg, #2d87d8, #1c62a3);
+      border-color: #9ed4ff;
+      border-radius: 10px;
+    }
+
+    .btn-mover.activo {
+      background: linear-gradient(180deg, #32c265, #208c46);
+      border-color: #ffe87d;
     }
 
     .btn-cortar {
@@ -829,7 +886,7 @@
     .chat-panel {
       position: fixed;
       right: 12px;
-      bottom: 68px;
+      bottom: 106px;
       width: min(335px, 92vw);
       max-height: 330px;
       background: rgba(11, 29, 19, 0.97);
@@ -1026,10 +1083,13 @@
         <span id="yo-nombre-mesa">Jugador (0 pts)</span>
       </div>
       <div class="mesa-bottom-acciones">
-        <button id="btn-chat-mesa" type="button" class="btn btn-chat-toggle" onclick="sonarClick(); toggleChatPanel()">
-          CHAT <span id="chat-badge" class="chat-badge">0</span>
-        </button>
-        <button id="btn-cortar" class="btn btn-cortar" onclick="sonarClick(); toggleCortar()">CORTAR</button>
+        <button id="btn-mover" type="button" class="btn btn-mover" onclick="sonarClick(); toggleModoMover()">MOVER</button>
+        <div class="mesa-acciones-fila">
+          <button id="btn-chat-mesa" type="button" class="btn btn-chat-toggle" onclick="sonarClick(); toggleChatPanel()">
+            CHAT <span id="chat-badge" class="chat-badge">0</span>
+          </button>
+          <button id="btn-cortar" type="button" class="btn btn-cortar" onclick="sonarClick(); toggleCortar()">CORTAR</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1930,6 +1990,8 @@
             cerrarModalId('modal-fin');
             if (document.getElementById('screen-mesa').classList.contains('active')) {
               partida = null;
+              limpiarArrastreCarta();
+              modoMover = false;
               actualizarVisibilidadChatMesa();
               irA('screen-salas');
             }
@@ -2312,6 +2374,8 @@
 
       cerrarModalId('modal-fin');
       modoCortar = false;
+      limpiarArrastreCarta();
+      modoMover = false;
       botEnCurso = false;
       enviandoJugada = false;
       procesandoTimeoutTurno = false;
@@ -2397,7 +2461,7 @@
     }
 
     function sincronizarPartidaOnline(salaId, sala) {
-      if (enviandoJugada) return;
+      if (enviandoJugada || arrastreEstado.activo) return;
       const p = sala.partida;
       if (!p || !p.asientos) return;
 
@@ -2447,6 +2511,8 @@
 
       if (!estabaEnMesa) {
         modoCortar = false;
+        limpiarArrastreCarta();
+        modoMover = false;
         botEnCurso = false;
         sonarCarta();
         irA('screen-mesa');
@@ -2493,6 +2559,8 @@
 
     function salirDeMesa() {
       botEnCurso = false;
+      limpiarArrastreCarta();
+      modoMover = false;
       cerrarModalId('modal-fin');
       if (partida && partida.online && db && salaActualId) {
         const s = salasMap[salaActualId];
@@ -2524,6 +2592,8 @@
     function continuarOreiniciarPartida() {
       cerrarModalId('modal-fin');
       modoCortar = false;
+      limpiarArrastreCarta();
+      modoMover = false;
       botEnCurso = false;
 
       if (partida && partida.online) {
@@ -2595,7 +2665,7 @@
       'robot pro.jpg',
       'robot-pro.jpg',
       'robot pro.png',
-      'robot-pro.png',
+      'robot pro.png',
       'robot pro.avif',
       'robot pro.webp'
     ];
@@ -3188,7 +3258,9 @@
     function valorSuelta(c) {
       if (!c) return 0;
       if (c.comodin) return 25;
-      return Math.min(Number(c.num) || 0, 10);
+      const n = Number(c.num);
+      if (Number.isNaN(n) || n <= 0) return 0;
+      return Math.min(n, 10);
     }
 
     function tieneEscaleraDeSiete(mano) {
@@ -3204,7 +3276,7 @@
 
         for (let ini = 1; ini <= 6; ini++) {
           const fin = ini + 6;
-          const nums = delPalo.map(c => c.num);
+          const nums = delPalo.map(c => Number(c.num));
           if (new Set(nums).size !== nums.length) continue;
           const todosEnRango = nums.every(n => n >= ini && n <= fin);
           if (todosEnRango && (nums.length + comodines === 7)) {
@@ -3222,7 +3294,7 @@
       const normales = [];
       cartas.forEach((c, idx) => {
         if (c.comodin) comodines.push(idx);
-        else normales.push({ idx, palo: c.palo, num: c.num });
+        else normales.push({ idx, palo: c.palo, num: Number(c.num) });
       });
 
       const porNum = {};
@@ -3332,8 +3404,162 @@
       };
     }
 
+    // =========================================================================
+    // ARRASTRE FLUIDO DE CARTAS EN MODO MOVER (MOUSE Y TOUCH)
+    // =========================================================================
     let partida = null;
     let modoCortar = false;
+    let modoMover = false;
+
+    const arrastreEstado = {
+      activo: false,
+      desdeIdx: null,
+      actualIdx: null,
+      carta: null,
+      fantasmaEl: null,
+      width: 0,
+      height: 0
+    };
+
+    function limpiarArrastreCarta() {
+      if (arrastreEstado.fantasmaEl && arrastreEstado.fantasmaEl.parentNode) {
+        arrastreEstado.fantasmaEl.parentNode.removeChild(arrastreEstado.fantasmaEl);
+      }
+      arrastreEstado.activo = false;
+      arrastreEstado.desdeIdx = null;
+      arrastreEstado.actualIdx = null;
+      arrastreEstado.carta = null;
+      arrastreEstado.fantasmaEl = null;
+      arrastreEstado.width = 0;
+      arrastreEstado.height = 0;
+    }
+
+    function actualizarPosicionFantasma(clientX, clientY) {
+      if (!arrastreEstado.fantasmaEl) return;
+      arrastreEstado.fantasmaEl.style.left = `${clientX}px`;
+      arrastreEstado.fantasmaEl.style.top = `${clientY}px`;
+    }
+
+    function detectarDestinoArrastre(clientX, clientY, manoLen) {
+      const manoDiv = document.getElementById('zona-mano');
+      if (!manoDiv) return arrastreEstado.actualIdx;
+      const hijos = Array.from(manoDiv.querySelectorAll('.carta'));
+      if (hijos.length === 0) return arrastreEstado.actualIdx;
+
+      for (let i = 0; i < hijos.length; i++) {
+        const rect = hijos[i].getBoundingClientRect();
+        if (clientX >= rect.left && clientX <= rect.right && clientY >= rect.top - 16 && clientY <= rect.bottom + 16) {
+          return Math.min(i, manoLen - 1);
+        }
+      }
+
+      let mejorIdx = arrastreEstado.actualIdx ?? 0;
+      let mejorDist = Infinity;
+      hijos.forEach((el, i) => {
+        const r = el.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        const d = Math.hypot(clientX - cx, clientY - cy);
+        if (d < mejorDist) {
+          mejorDist = d;
+          mejorIdx = Math.min(i, manoLen - 1);
+        }
+      });
+      return mejorIdx;
+    }
+
+    function iniciarArrastreCarta(e, idxInicial, sourceEl) {
+      if (!modoMover || !partida || partida.terminada) return;
+      const miIdx = partida.miSeatIdx || 0;
+      const yo = partida.asientos[miIdx];
+      yo.mano = normalizarMano(yo.mano);
+      if (idxInicial < 0 || idxInicial >= yo.mano.length) return;
+
+      const punto = e.touches && e.touches[0] ? e.touches[0] : e;
+      if (!punto || typeof punto.clientX !== 'number') return;
+
+      const rect = sourceEl.getBoundingClientRect();
+      limpiarArrastreCarta();
+
+      arrastreEstado.activo = true;
+      arrastreEstado.desdeIdx = idxInicial;
+      arrastreEstado.actualIdx = idxInicial;
+      arrastreEstado.carta = yo.mano[idxInicial];
+      arrastreEstado.width = rect.width;
+      arrastreEstado.height = rect.height;
+
+      const fantasma = crearElementoCarta(arrastreEstado.carta, { moverActiva: true });
+      fantasma.classList.add('carta-arrastre-flotante');
+      fantasma.style.width = `${rect.width}px`;
+      fantasma.style.height = `${rect.height}px`;
+      document.body.appendChild(fantasma);
+      arrastreEstado.fantasmaEl = fantasma;
+
+      actualizarPosicionFantasma(punto.clientX, punto.clientY);
+      sonarClick();
+      renderMesa();
+    }
+
+    function moverArrastreCarta(e) {
+      if (!arrastreEstado.activo || !partida) return;
+      if (e.cancelable) e.preventDefault();
+      const punto = e.touches && e.touches[0] ? e.touches[0] : e;
+      if (!punto || typeof punto.clientX !== 'number') return;
+
+      actualizarPosicionFantasma(punto.clientX, punto.clientY);
+
+      const miIdx = partida.miSeatIdx || 0;
+      const yo = partida.asientos[miIdx];
+      yo.mano = normalizarMano(yo.mano);
+      if (yo.mano.length <= 1) return;
+
+      const destino = detectarDestinoArrastre(punto.clientX, punto.clientY, yo.mano.length);
+      if (destino !== null && destino !== arrastreEstado.actualIdx) {
+        const [item] = yo.mano.splice(arrastreEstado.actualIdx, 1);
+        yo.mano.splice(destino, 0, item);
+        arrastreEstado.actualIdx = destino;
+        renderMesa();
+      }
+    }
+
+    function finalizarArrastreCarta() {
+      if (!arrastreEstado.activo || !partida) return;
+      const huboMovimiento = arrastreEstado.desdeIdx !== arrastreEstado.actualIdx;
+      const miIdx = partida.miSeatIdx || 0;
+      const yo = partida.asientos[miIdx];
+
+      limpiarArrastreCarta();
+
+      if (huboMovimiento) {
+        sonarCarta();
+        if (partida.online) {
+          enviandoJugada = true;
+          publicarEstadoPartidaOnline({
+            [`asientos/${miIdx}/mano`]: yo.mano
+          }).finally(() => {
+            enviandoJugada = false;
+            renderMesa();
+          });
+        }
+      }
+      renderMesa();
+    }
+
+    document.addEventListener('mousemove', moverArrastreCarta, { passive: false });
+    document.addEventListener('mouseup', finalizarArrastreCarta);
+    document.addEventListener('touchmove', moverArrastreCarta, { passive: false });
+    document.addEventListener('touchend', finalizarArrastreCarta);
+    document.addEventListener('touchcancel', finalizarArrastreCarta);
+
+    function toggleModoMover() {
+      if (!partida || partida.terminada) return;
+      modoMover = !modoMover;
+      limpiarArrastreCarta();
+      if (modoMover) {
+        modoCortar = false;
+      }
+      renderMesa();
+    }
 
     function recalcularNombresPartida() {
       if (!partida || !partida.asientos) return;
@@ -3346,6 +3572,8 @@
 
     function iniciarPartidaBot(mantenerPuntajes = false) {
       botEnCurso = false;
+      limpiarArrastreCarta();
+      modoMover = false;
       const mazo = crearMazo();
       const nombreJugadorBase = perfil.nombre || 'Jugador';
       const prev = (mantenerPuntajes && partida && partida.asientos) ? partida.asientos : [];
@@ -3436,10 +3664,14 @@
 
     function toggleCortar() {
       modoCortar = !modoCortar;
+      if (modoCortar) {
+        limpiarArrastreCarta();
+        modoMover = false;
+      }
       renderMesa();
     }
 
-    function crearElementoCarta(carta, { tapada = false, textoTapada = '', atenuada = false, corteOk = false, onClick = null } = {}) {
+    function crearElementoCarta(carta, { tapada = false, textoTapada = '', atenuada = false, corteOk = false, moverActiva = false, moverFantasma = false, onClick = null } = {}) {
       const div = document.createElement('div');
       div.className = 'carta';
 
@@ -3472,6 +3704,8 @@
 
       if (atenuada) div.classList.add('atenuada');
       if (corteOk) div.classList.add('corte-ok');
+      if (moverActiva) div.classList.add('mover-activa');
+      if (moverFantasma) div.classList.add('mover-fantasma');
       if (onClick) div.onclick = onClick;
       return div;
     }
@@ -3486,6 +3720,13 @@
 
       actualizarVisibilidadChatMesa();
       actualizarBadgeJugador(`${yo.nombre} (${ptsYo} pts)`);
+
+      const btnMover = document.getElementById('btn-mover');
+      if (btnMover) {
+        btnMover.style.display = partida.terminada ? 'none' : 'inline-block';
+        btnMover.classList.toggle('activo', modoMover);
+        btnMover.textContent = modoMover ? 'MOVIENDO' : 'MOVER';
+      }
 
       const rivBar = document.getElementById('rivales-bar');
       rivBar.innerHTML = '';
@@ -3507,7 +3748,9 @@
 
       const lbl = document.getElementById('estado-turno');
       if (yo.eliminado) lbl.textContent = `Quedaste fuera (${ptsYo} pts ≥ 101). Mirando el cierre...`;
-      else if (modoCortar) lbl.textContent = 'Tocá una carta iluminada para CORTAR';
+      else if (modoMover) {
+        lbl.textContent = 'Modo MOVER: arrastrá una carta para ordenarla';
+      } else if (modoCortar) lbl.textContent = 'Tocá una carta iluminada para CORTAR';
       else if (esMiTurno) {
         lbl.textContent = partida.fase === 'ROBAR'
           ? 'Tu turno: ROBÁ del mazo o del pozo'
@@ -3517,9 +3760,9 @@
         lbl.textContent = `Turno de ${actual ? actual.nombre : 'rival'}...`;
       }
 
-      const validosCorte = (esMiTurno && partida.fase === 'TIRAR') ? indicesCorteValidos(yo.mano) : new Set();
+      const validosCorte = (esMiTurno && partida.fase === 'TIRAR' && !modoMover) ? indicesCorteValidos(yo.mano) : new Set();
       const btnCortar = document.getElementById('btn-cortar');
-      if (validosCorte.size > 0 && !partida.terminada) {
+      if (validosCorte.size > 0 && !partida.terminada && !modoMover) {
         btnCortar.classList.add('visible');
         btnCortar.classList.toggle('cancelar', modoCortar);
         btnCortar.textContent = modoCortar ? 'CANCELAR' : 'CORTAR';
@@ -3530,7 +3773,7 @@
 
       const centro = document.getElementById('zona-centro');
       centro.innerHTML = '';
-      const puedeRobar = esMiTurno && partida.fase === 'ROBAR' && yo.mano.length < 8;
+      const puedeRobar = esMiTurno && partida.fase === 'ROBAR' && yo.mano.length < 8 && !modoMover;
 
       centro.appendChild(crearElementoCarta(null, {
         tapada: true,
@@ -3581,14 +3824,15 @@
 
       const manoDiv = document.getElementById('zona-mano');
       manoDiv.innerHTML = '';
-      const puedeTirar = esMiTurno && partida.fase === 'TIRAR';
+      const puedeTirar = esMiTurno && partida.fase === 'TIRAR' && !modoMover;
 
       yo.mano.forEach((carta, idx) => {
         const sirveCorte = validosCorte.has(idx);
-        manoDiv.appendChild(crearElementoCarta(carta, {
-          atenuada: modoCortar && !sirveCorte,
-          corteOk: modoCortar && sirveCorte,
-          onClick: puedeTirar ? () => {
+        const esFantasmaArrastre = arrastreEstado.activo && arrastreEstado.actualIdx === idx;
+
+        let clickHandler = null;
+        if (!modoMover && puedeTirar) {
+          clickHandler = () => {
             const tirada = yo.mano.splice(idx, 1)[0];
             if (modoCortar && sirveCorte) {
               modoCortar = false;
@@ -3601,8 +3845,28 @@
                 [`asientos/${miIdx}/mano`]: yo.mano
               });
             }
-          } : null
-        }));
+          };
+        }
+
+        const elCarta = crearElementoCarta(carta, {
+          atenuada: modoCortar && !sirveCorte,
+          corteOk: modoCortar && sirveCorte,
+          moverFantasma: esFantasmaArrastre,
+          onClick: clickHandler
+        });
+
+        if (modoMover && !partida.terminada) {
+          elCarta.addEventListener('mousedown', (ev) => {
+            if (ev.button !== 0) return;
+            ev.preventDefault();
+            iniciarArrastreCarta(ev, idx, elCarta);
+          });
+          elCarta.addEventListener('touchstart', (ev) => {
+            iniciarArrastreCarta(ev, idx, elCarta);
+          }, { passive: true });
+        }
+
+        manoDiv.appendChild(elCarta);
       });
     }
 
@@ -3819,6 +4083,8 @@
 
     function finalizarPartida(idxCortador, cartaCorte) {
       partida.terminada = true;
+      limpiarArrastreCarta();
+      modoMover = false;
       if (cartaCorte) partida.pozo.push(cartaCorte);
 
       const cortador = partida.asientos[idxCortador];
@@ -3846,9 +4112,11 @@
           delta = -10;
           etiqueta = ' (-10 pts)';
         } else if (i === idxCortador) {
-          delta = 0;
+          delta = Number(ev.puntos || 0);
+          etiqueta = delta > 0 ? ` (+${delta} pts)` : '';
         } else {
-          delta = ev.puntos;
+          delta = Number(ev.puntos || 0);
+          etiqueta = delta > 0 ? ` (+${delta} pts)` : '';
         }
 
         const nuevoTotal = ptsPrev + delta;
